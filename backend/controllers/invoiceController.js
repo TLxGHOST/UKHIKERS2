@@ -1,3 +1,4 @@
+import { readDetails } from "../utils/invoiceDetails.js";
 import { randomUUID } from "node:crypto";
 import Booking from "../models/Booking.js";
 import Invoice from "../models/Invoice.js";
@@ -46,11 +47,22 @@ export const generateBookingInvoice = async (req, res) => {
       "Trek booking";
     const trekDate = booking.slotId?.date ? new Date(booking.slotId.date) : null;
 
+    let details;
+    try {
+      details = readDetails(req.body?.items !== undefined ? req.body : {
+        items: [{ description: trekName, qty: 1, rate: totalAmount }]
+      }, totalAmount).details;
+    } catch (error) {
+      return res.status(422).json({ message: error.message });
+    }
+    if (booking.pricing?.discountPercent) {
+      details.catalogDiscount = (Math.round(booking.pricing.basePrice*100) - Math.round(booking.pricing.unitPrice*100)) * booking.persons / 100;
+    }
     const invoiceNumber = `UKH-${new Date().getFullYear()}-${randomUUID().slice(0, 8).toUpperCase()}`;
 
     try {
       const invoice = await Invoice.create({
-        invoiceNumber,
+        invoiceNumber, details,
         bookingId: booking._id,
         generatedBy: req.user.id,
         customer: {

@@ -2,6 +2,12 @@ import mongoose from "mongoose";
 
 const invoiceSchema = new mongoose.Schema({
   invoiceNumber: { type: String, required: true, unique: true, immutable: true },
+  details: {
+    discountPercent: Number, billDiscount: Number, catalogDiscount: Number,
+    items: [{ trekId: mongoose.Schema.Types.ObjectId, basePrice: Number, description: String, qty: Number, rate: Number }],
+    address: String, dueDate: String, travelEnd: String, duration: String, vehicle: String,
+    inclusions: String, exclusions: String, notes: String
+  },
   bookingId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Booking",
@@ -36,6 +42,8 @@ const invoiceSchema = new mongoose.Schema({
   bookingStatusAtGeneration: { type: String, required: true, immutable: true }
 }, { timestamps: true });
 
-invoiceSchema.index({ bookingId: 1 }, { unique: true });
+const manualSchema = invoiceSchema.clone();
+manualSchema.remove("bookingId");
+export const ManualInvoice = mongoose.model("ManualInvoice", manualSchema);
 
 export default mongoose.model("Invoice", invoiceSchema);

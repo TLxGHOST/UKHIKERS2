@@ -39,7 +39,7 @@ export const loginAdmin = async (req, res) => {
 
     // Generate JWT token (include role for authorization)
     const token = jwt.sign(
-      { id: admin._id, email: admin.email, role: admin.role },
+      { type: "admin", id: admin._id, email: admin.email, role: admin.role },
       config.JWT_SECRET,
       { expiresIn: "7d" }
     );

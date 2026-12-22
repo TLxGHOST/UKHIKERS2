@@ -69,14 +69,14 @@ export const loginUser = async (req, res) => {
 
 export const getCurrentUser = async (req, res) => {
   try {
-    const user = await User.findById(req.customer._id).populate("wishlist", "title imageUrl price duration difficulty location excerpt");
+    const user = await User.findById(req.customer._id).populate("wishlist", "title imageUrl price discountPercent duration difficulty location excerpt");
     if (!user) return res.status(404).json({ success: false, message: "Customer account not found." });
     return res.json({
       success: true,
       user: {
         ...safeUser(user),
         wishlist: (user.wishlist || []).map((trek) => trek && typeof trek === "object" && trek._id
-          ? { _id: trek._id.toString(), title: trek.title, imageUrl: trek.imageUrl, price: trek.price, duration: trek.duration, difficulty: trek.difficulty, location: trek.location, excerpt: trek.excerpt }
+          ? { _id: trek._id.toString(), title: trek.title, imageUrl: trek.imageUrl, price: trek.price, pricing: trek.pricing, duration: trek.duration, difficulty: trek.difficulty, location: trek.location, excerpt: trek.excerpt }
           : trek),
       },
     });

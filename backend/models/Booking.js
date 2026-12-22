@@ -2,6 +2,8 @@ import mongoose from "mongoose";
 
 const bookingSchema = new mongoose.Schema({
 
+  pricing: { basePrice: Number, discountPercent: Number, unitPrice: Number },
+    customerId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   name: String,
   email: String,
   phone: String,
@@ -47,5 +49,7 @@ const bookingSchema = new mongoose.Schema({
   }
 
 }, { timestamps: true });
+
+bookingSchema.index({ customerId: 1, createdAt: -1 });
 
 export default mongoose.model("Booking", bookingSchema);

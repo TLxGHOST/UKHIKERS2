@@ -22,7 +22,7 @@ This guide assumes the frontend is deployed on Vercel and the Express backend on
 | `EMAIL_USER` | Sender Gmail address |
 | `EMAIL_PASS` | Google App Password, not the regular Gmail password |
 | `EMAIL_FROM` | Sender address accepted by the SMTP provider; usually the same Gmail address |
-| `FRONTEND_URL` | Exact deployed frontend origin, e.g. `https://your-site.vercel.app` |
+| `FRONTEND_URL` | Optional additional frontend origins, separated by commas |
 
 For Gmail, enable 2-Step Verification and create an App Password. Verify outbound SMTP is permitted by the hosting provider.
 
@@ -58,5 +58,5 @@ For a Vercel SPA using React Router, configure rewrites so deep links serve `ind
 - Keep `.env` files and all secrets out of Git.
 - Use separate test and live Razorpay keys.
 - Use a strong, unique `JWT_SECRET`.
-- Set `FRONTEND_URL` to the exact production frontend origin (comma-separated if multiple origins are intentionally supported).
+- The backend allows `https://ukhikers-2.vercel.app` and local Vite development by default. Set `FRONTEND_URL` when adding another frontend domain.
 - A successful SMTP submission does not guarantee inbox placement; check spam and provider logs if needed.

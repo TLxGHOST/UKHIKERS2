@@ -14,7 +14,7 @@ export const protect = async (req, res, next) => {
 
     // Re-read the admin on every protected request so deactivated accounts and
     // changed roles take effect immediately instead of trusting stale JWT claims.
-    if (!decoded?.id) {
+    if (decoded?.type !== "admin" || !decoded.id) {
       return res.status(401).json({ message: "Invalid token" });
     }
 

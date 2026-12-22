@@ -10,7 +10,7 @@ const validId = (value) => typeof value === "string" && /^[a-f\d]{24}$/i.test(va
 export const getAllBookings = async (req, res) => {
   try {
     const bookings = await Booking.find()
-      .populate("trekId", "title")
+      .populate("trekId", "title duration")
       .populate("slotId", "date totalSeats bookedSeats")
       .sort({ createdAt: -1 });
     return res.json({ success: true, data: bookings });

@@ -134,14 +134,21 @@ export const createBooking = async (req, res) => {
       return res.status(409).json({ success: false, message: `Sorry, only ${Math.max(0, availableSeats)} seat(s) are available right now.` });
     }
 
-    const price = Number(slot.trekId.price);
-    const totalAmount = price * count;
+    const pricing = slot.trekId.pricing;
+    const price = pricing.unitPrice;
+    const totalAmount = Math.round(price * 100) * count / 100;
+    if (req.body.quotedUnitPrice !== undefined && req.body.quotedUnitPrice !== price) {
+      releaseSeatHold(slotId, holdId);
+      return res.status(409).json({ message: "The trek price changed. Refresh to review the current price." });
+    }
     if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(totalAmount) || totalAmount <= 0) {
       releaseSeatHold(slotId, holdId);
       return res.status(409).json({ success: false, message: "The price for this trek is not configured correctly." });
     }
 
     const booking = await Booking.create({
+      pricing,
+      customerId: req.customer?._id,
       name: name.trim(),
       email: normalizedEmail,
       phone: phone.trim(),
