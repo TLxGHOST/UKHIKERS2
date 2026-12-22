@@ -1,3 +1,5 @@
+import TrekPrice from "../components/TrekPrice";
+import AccountBookings from "../components/AccountBookings";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Heart, LogOut, Mountain, SlidersHorizontal, Trash2 } from "lucide-react";
@@ -84,13 +86,14 @@ export default function AccountPage() {
       {error && <p className="account-alert account-alert--error" role="alert">{error}</p>}
       {message && <p className="account-alert" role="status">{message}</p>}
       <div className="account-dashboard__grid">
+        {user && <AccountBookings signOut={signOut} />}
         <section className="account-section" id="wishlist">
           <div className="account-section__heading"><Heart size={19} /><div><h2>Your wishlist</h2><p>{user?.wishlist?.length || 0} saved {(user?.wishlist?.length || 0) === 1 ? "trek" : "treks"}</p></div></div>
           {!user?.wishlist?.length ? <div className="account-empty"><Heart size={27} /><h3>Your next favourite trek starts here.</h3><p>Save treks from the Explore page and they’ll show up here.</p><Link to="/equipment" className="account-inline-link">Explore treks <ArrowRight size={15} /></Link></div> :
             <div className="account-wishlist">{user.wishlist.map((trek) => {
               if (!trek || typeof trek !== "object" || !trek._id) return null;
               const image = trek.imageUrl?.startsWith("http") ? trek.imageUrl : trek.imageUrl ? `${(import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/api\/?$/, "")}/${trek.imageUrl.replace(/^\//, "")}` : "";
-              return <article className="account-trek" key={trek._id}>{image ? <img src={image} alt="" /> : <div className="account-trek__placeholder"><Mountain /></div>}<div className="account-trek__info"><h3>{trek.title}</h3><p>{[trek.location, trek.duration, trek.difficulty].filter(Boolean).join(" · ")}</p>{typeof trek.price === "number" && <strong>₹{trek.price.toLocaleString("en-IN")}</strong>}</div><button aria-label={`Remove ${trek.title} from wishlist`} onClick={() => removeTrek(trek._id)}><Trash2 size={17} /></button></article>;
+              return <article className="account-trek" key={trek._id}>{image ? <img src={image} alt="" /> : <div className="account-trek__placeholder"><Mountain /></div>}<div className="account-trek__info"><h3>{trek.title}</h3><p>{[trek.location, trek.duration, trek.difficulty].filter(Boolean).join(" · ")}</p>{typeof trek.price === "number" && <strong><TrekPrice trek={trek}/></strong>}</div><button aria-label={`Remove ${trek.title} from wishlist`} onClick={() => removeTrek(trek._id)}><Trash2 size={17} /></button></article>;
             })}</div>}
         </section>
         <section className="account-section" id="preferences">

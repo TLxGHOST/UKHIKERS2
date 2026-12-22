@@ -1,3 +1,4 @@
+import TrekPrice from "../components/TrekPrice";
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import Navbar from "../components/Navbar";
@@ -172,15 +173,15 @@ const BlogDetailPage = () => {
   }, []);
 
   const selectedSlot = slots.find((s) => s._id === slotId);
-  const trekPrice = blogPost?.price || 0;
-  const totalAmount = trekPrice * persons;
+  const trekPrice = blogPost?.pricing?.unitPrice ?? blogPost?.price ?? 0;
+  const totalAmount = Math.round(trekPrice * 100) * persons / 100;
 
   // The ₹0 option records a lead only; it does not reserve seats.
   const saveBookingToDB = async () => {
     const res = await fetch(`${API}/bookings`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ slotId, name, email, phone, persons: Number(persons), amountPaid: 0 }),
+      headers: { Authorization: `Bearer ${localStorage.getItem("customerToken")}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ quotedUnitPrice: trekPrice, slotId, name, email, phone, persons: Number(persons), amountPaid: 0 }),
     });
     const data = await res.json();
     if (!res.ok || !data.success) throw new Error(data.message || "Could not submit your interest");
@@ -218,8 +219,8 @@ const BlogDetailPage = () => {
       if (!loaded) throw new Error("Razorpay Checkout could not load. Check your connection and try again.");
       const orderRes = await fetch(`${API}/payments/create-order`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slotId, name: name.trim(), email: email.trim(), phone: phone.trim(), persons: Number(persons), currency: "INR" }),
+        headers: { Authorization: `Bearer ${localStorage.getItem("customerToken")}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ quotedUnitPrice: trekPrice, slotId, name: name.trim(), email: email.trim(), phone: phone.trim(), persons: Number(persons), currency: "INR" }),
       });
       const orderData = await orderRes.json();
       if (!orderRes.ok || !orderData.success) throw new Error(orderData.message || "Unable to start checkout");
@@ -438,7 +439,7 @@ const BlogDetailPage = () => {
                 <div className="flex justify-between pb-3 border-b border-gray-700">
                   <span className="text-gray-400">Price per person</span>
                   <span className="text-[#d6ff3f] font-bold">
-                    ₹{blogPost.price?.toLocaleString()}
+                    <TrekPrice trek={blogPost}/>
                   </span>
                 </div>
                 <div className="flex justify-between pb-3 border-b border-gray-700">

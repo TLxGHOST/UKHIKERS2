@@ -1,3 +1,4 @@
+import TrekPrice from "../components/TrekPrice";
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Clock3, Heart, MapPin, Mountain, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
@@ -81,8 +82,8 @@ const EquipmentPage = () => {
       return matchesSearch && matchesDifficulty;
     });
 
-    if (sortBy === "price-low") filtered.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
-    if (sortBy === "price-high") filtered.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+    if (sortBy === "price-low") filtered.sort((a, b) => Number(a.pricing?.unitPrice ?? a.price ?? 0) - Number(b.pricing?.unitPrice ?? b.price ?? 0));
+    if (sortBy === "price-high") filtered.sort((a, b) => Number(b.pricing?.unitPrice ?? b.price ?? 0) - Number(a.pricing?.unitPrice ?? a.price ?? 0));
     if (sortBy === "name") filtered.sort((a, b) => String(a.title || "").localeCompare(String(b.title || "")));
     return filtered;
   }, [treks, searchTerm, difficulty, sortBy]);
@@ -189,7 +190,7 @@ const EquipmentPage = () => {
                     <div><span>DURATION</span><strong><Clock3 size={13} /> {trek.duration || "See details"}</strong></div>
                   </div>
                   <div className="trek-card__bottom">
-                    <div><span>FROM</span><strong>₹{Number(trek.price || 0).toLocaleString("en-IN")}</strong></div>
+                    <div><span>FROM</span><strong><TrekPrice trek={trek}/></strong></div>
                     <Link to={`/blog/${trek._id}`} className="trek-card__cta">Explore trek <ArrowUpRight size={16} /></Link>
                   </div>
                 </div>

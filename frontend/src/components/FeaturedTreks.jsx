@@ -1,3 +1,4 @@
+import TrekPrice from "../components/TrekPrice";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Clock3, Mountain } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -95,7 +96,7 @@ export default function FeaturedTreks() {
                   </div>
                   <h3><Link to={`/blog/${trek._id}`}>{trek.title}</Link></h3>
                   <div className="home-trek-card__bottom">
-                    <span>TRIPS FROM <strong>₹{Number(trek.price || 0).toLocaleString("en-IN")}</strong></span>
+                    <span>TRIPS FROM <strong><TrekPrice trek={trek}/></strong></span>
                     <Link to={`/blog/${trek._id}`} aria-label={`View details for ${trek.title}`}>View trail <ArrowUpRight size={15} /></Link>
                   </div>
                 </div>

@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useState } from "react";
 import useBookings from "../hooks/useBookings";
 import api from "../api/axios";
@@ -344,6 +345,7 @@ const AdminBookings = () => {
                           </button>
                         </>
                       )}
+                      <Link className="underline" to={"/admin/invoices?booking=" + booking._id}>Invoice</Link>
                       {booking.bookingStatus === "approved" && (
                         <button
                           onClick={() => handleResendConfirmation(booking._id)}
