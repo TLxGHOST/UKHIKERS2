@@ -2,6 +2,8 @@ import mongoose from "mongoose";
 
 const paymentOrderSchema = new mongoose.Schema(
   {
+    pricing: { basePrice: Number, discountPercent: Number, unitPrice: Number },
+    customerId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     orderId: { type: String, required: true, unique: true, index: true },
     slotId: { type: mongoose.Schema.Types.ObjectId, ref: "TrekSlot", required: true },
     trekId: { type: mongoose.Schema.Types.ObjectId, ref: "Blog", required: true },

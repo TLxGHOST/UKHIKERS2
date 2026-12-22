@@ -142,12 +142,14 @@ export const createRazorpayOrder = async (req, res) => {
       if (Number(slot.totalSeats) - Number(slot.bookedSeats || 0) < count) {
         return res.status(409).json({ success: false, message: "Not enough seats are currently available. Please choose another date or reduce the group size." });
       }
-      const price = Number(slot.trekId.price);
-      amount = price * count;
+      const price = slot.trekId.pricing.unitPrice;
+      if (req.body.quotedUnitPrice !== undefined && req.body.quotedUnitPrice !== price)
+        return res.status(409).json({ message: "The trek price changed. Refresh to review the current price." });
+      amount = Math.round(price * 100) * count / 100;
       if (!Number.isFinite(amount) || amount <= 0 || Math.round(amount * 100) < 100 || Math.abs(Math.round(amount * 100) - amount * 100) > 0.000001) {
         return res.status(409).json({ success: false, message: "The trek price is not configured correctly." });
       }
-      data = { slotId: slot._id, trekId: slot.trekId._id, name: name.trim(), email: email.trim().toLowerCase(), phone: phone.trim(), persons: count, totalAmount: amount, bookingId: null };
+      data = { pricing: slot.trekId.pricing, slotId: slot._id, trekId: slot.trekId._id, name: name.trim(), email: email.trim().toLowerCase(), phone: phone.trim(), persons: count, totalAmount: amount, bookingId: null };
     }
 
     const order = await razorpay.orders.create({
@@ -156,6 +158,8 @@ export const createRazorpayOrder = async (req, res) => {
       notes: { slotId: String(data.slotId), trekId: String(data.trekId), bookingId: data.bookingId ? String(data.bookingId) : "new_full_payment" },
     });
     await PaymentOrder.create({
+      pricing: data.pricing,
+      customerId: req.customer?._id,
       orderId: order.id, slotId: data.slotId, trekId: data.trekId,
       name: data.name, email: data.email, phone: data.phone, persons: data.persons,
       totalAmount: data.totalAmount, amountPaise: order.amount, currency: order.currency,
@@ -252,6 +256,8 @@ export const verifyRazorpayPayment = async (req, res) => {
             throw new Error("PAYMENT_FINALIZATION_ABORT");
           }
           const created = await Booking.create([{
+            pricing: order.pricing,
+            customerId: order.customerId,
             name: order.name, email: order.email, phone: order.phone,
             persons: order.persons, slotId: order.slotId, trekId: order.trekId,
             totalAmount: order.totalAmount, amountPaid: paid, amountRemaining: 0,

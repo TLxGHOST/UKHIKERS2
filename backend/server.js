@@ -1,7 +1,7 @@
 import express from "express";
 import dotenv from "dotenv";
 
-import cors from "cors";
+import { frontendCors } from "./middleware/frontendCors.js";
 
 import connectDB from "./config/db.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
@@ -12,34 +12,14 @@ import slotRoutes from "./routes/slotRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import adminBookingRoutes from "./routes/adminBookingRoutes.js";
 import paymentRoutes from "./routes/paymentRoutes.js";
+import invoiceRoutes from "./routes/invoiceRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 
 dotenv.config();
 
 const app = express();
 
-const configuredOrigins = (process.env.FRONTEND_URL || "")
-  .split(",")
-  .map((origin) => origin.trim().replace(/\/$/, ""))
-  .filter(Boolean);
-
-const allowedOrigins = ["http://localhost:5173", ...configuredOrigins];
-
-/* MIDDLEWARE */
-app.use(cors({
-  origin: function (origin, callback) {
-    if (!origin) return callback(null, true);
-    const allowed = allowedOrigins.some(pattern =>
-      typeof pattern === 'string' ? pattern === origin : pattern.test(origin)
-    );
-    if (allowed) {
-      callback(null, true);
-    } else {
-      callback(new Error('Not allowed by CORS'));
-    }
-  },
-  credentials: true,
-}));
+app.use(frontendCors(process.env.FRONTEND_URL));
 app.use(express.json());
 
 /* DB */
@@ -49,6 +29,7 @@ connectDB();
 app.use("/api/blogs", blogRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/slots", slotRoutes);
+app.use("/api/admin/invoices", invoiceRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/admin/bookings", adminBookingRoutes);
 app.use("/api/payments", paymentRoutes);

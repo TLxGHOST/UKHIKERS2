@@ -13,9 +13,14 @@
         "LSApplicationQueriesSchemes": [
           "tez",
           "phonepe",
+          "paytmmp",
+          "tez",
+          "phonepe",
           "paytmmp"
-        ]
-      }
+        ],
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "bundleIdentifier": "com.tlxghost.ukhikers"
     },
     "android": {
       "adaptiveIcon": {
@@ -24,7 +29,8 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.tlxghost.ukhikers"
     },
     "web": {
       "output": "static",
@@ -44,6 +50,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "0bb4ba37-27eb-4bab-adfb-121f86df608a"
+      }
     }
   }
 }

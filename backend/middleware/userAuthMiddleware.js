@@ -28,3 +28,6 @@ export const protectUser = async (req, res, next) => {
     return res.status(500).json({ success: false, message: "Unable to authenticate request." });
   }
 };
+
+export const optionalCustomer = (req, res, next) =>
+  req.headers.authorization === undefined ? next() : protectUser(req, res, next);
