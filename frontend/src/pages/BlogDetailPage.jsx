@@ -1,13 +1,15 @@
+import TrekPrice from "../components/TrekPrice";
 import React, { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
-const RAZORPAY_KEY = import.meta.env.VITE_RAZORPAY_KEY || "rzp_test_YOUR_KEY";
 
 const BlogDetailPage = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   const [isScrolled, setIsScrolled] = useState(false);
   const [blogPost, setBlogPost] = useState(null);
@@ -19,16 +21,34 @@ const BlogDetailPage = () => {
   const [bookingStep, setBookingStep] = useState(1);
   const [bookingComplete, setBookingComplete] = useState(false);
   const [slotId, setSlotId] = useState("");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [name, setName] = useState(() => { try { return JSON.parse(localStorage.getItem("customerUser") || "null")?.name || ""; } catch { return ""; } });
+  const [email, setEmail] = useState(() => { try { return JSON.parse(localStorage.getItem("customerUser") || "null")?.email || ""; } catch { return ""; } });
   const [phone, setPhone] = useState("");
   const [persons, setPersons] = useState(1);
-  const [advancePaid, setAdvancePaid] = useState(0);
+  const [bookingRequestId, setBookingRequestId] = useState("");
+  const [bookingEmailSent, setBookingEmailSent] = useState(false);
+  const [bookingEmailWarning, setBookingEmailWarning] = useState("");
   const [processing, setProcessing] = useState(false);
+  const [bookingMode, setBookingMode] = useState("lead");
+  const [paymentId, setPaymentId] = useState("");
 
   const [holdId, setHoldId] = useState(null);
   const [holdTimer, setHoldTimer] = useState(null);
 
+  useEffect(() => {
+    let user = null;
+    try { user = JSON.parse(localStorage.getItem("customerUser") || "null"); } catch { user = null; }
+    setName(user?.name || "");
+    setEmail(user?.email || "");
+    if (location.state?.openBooking) {
+      setSlotId(location.state.slotId || "");
+      setPersons(Number(location.state.persons) || 1);
+      setPhone(location.state.phone || "");
+      setBookingStep(2);
+      setShowBooking(true);
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location.key]);
   // Add state
   const [trekReviews, setTrekReviews] = useState(null);
 
@@ -105,7 +125,9 @@ const BlogDetailPage = () => {
     setBookingStep(1);
     setSlotId("");
     setPersons(1);
-    setAdvancePaid(0);
+    setBookingRequestId("");
+    setPaymentId("");
+    setBookingMode("lead");
     setName("");
     setEmail("");
     setPhone("");
@@ -151,184 +173,108 @@ const BlogDetailPage = () => {
   }, []);
 
   const selectedSlot = slots.find((s) => s._id === slotId);
-  const trekPrice = blogPost?.price || 0;
-  const totalAmount = trekPrice * persons;
+  const trekPrice = blogPost?.pricing?.unitPrice ?? blogPost?.price ?? 0;
+  const totalAmount = Math.round(trekPrice * 100) * persons / 100;
 
-  // Create booking in database
-  const saveBookingToDB = async (paymentId = null) => {
-    try {
-      const payload = {
-        slotId,
-        name,
-        email,
-        phone,
-        persons: Number(persons),
-        amountPaid: Number(advancePaid),
-        holdId: holdId || undefined,
-      };
-      console.log("Saving booking:", payload);
-
-      const res = await fetch(`${API}/bookings`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await res.json();
-      console.log("Booking response:", data);
-
-      if (data.success) {
-        if (advancePaid > 0) {
-          await fetch(`${API}/payments/add`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              bookingId: data.booking._id,
-              amount: Number(advancePaid),
-              paymentMethod: "razorpay",
-            }),
-          });
-        }
-        setBookingComplete(true);
-        setProcessing(false);
-      } else {
-        throw new Error(data.message || "Booking failed");
-      }
-    } catch (err) {
-      console.error("Save booking error:", err);
-      alert("Failed to save booking: " + err.message);
-      setProcessing(false);
-    }
+  // The ₹0 option records a lead only; it does not reserve seats.
+  const saveBookingToDB = async () => {
+    const res = await fetch(`${API}/bookings`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${localStorage.getItem("customerToken")}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ quotedUnitPrice: trekPrice, slotId, name, email, phone, persons: Number(persons), amountPaid: 0 }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.message || "Could not submit your interest");
+    setBookingMode("lead");
+    setBookingRequestId(data.booking?._id || "");
+    setBookingEmailSent(Boolean(data.emailSent));
+    setBookingEmailWarning(data.emailWarning || "");
+    setBookingComplete(true);
   };
 
-  // Handle Razorpay payment
-  const handleRazorpayPayment = async () => {
+  const loadRazorpay = () => new Promise((resolve) => {
+    if (window.Razorpay) return resolve(true);
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+
+  const handleBooking = async (mode = "lead") => {
+    if (!slotId) return alert("Please select a trek date");
+    if (!localStorage.getItem("customerToken") || !name.trim() || !email.trim()) { alert("Please sign in first so we can use your account details."); navigate("/login"); return; }
+    if (!phone.trim()) return alert("Please enter your phone number");
+    const selected = slots.find((s) => s._id === slotId);
+    if (!selected) return alert("Invalid slot selected");
+    const seatsLeft = Number(selected.totalSeats) - Number(selected.bookedSeats);
+    if (persons > seatsLeft) return alert(`Only ${seatsLeft} seats currently appear available. Please choose another date or group size.`);
     setProcessing(true);
     try {
-      console.log("Creating Razorpay order for amount:", advancePaid);
+      if (mode === "lead") {
+        await saveBookingToDB();
+        return;
+      }
+      const loaded = await loadRazorpay();
+      if (!loaded) throw new Error("Razorpay Checkout could not load. Check your connection and try again.");
       const orderRes = await fetch(`${API}/payments/create-order`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          amount: Number(advancePaid),
-          currency: "INR",
-          receipt: `rcpt_${Date.now()}`,
-        }),
+        headers: { Authorization: `Bearer ${localStorage.getItem("customerToken")}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ quotedUnitPrice: trekPrice, slotId, name: name.trim(), email: email.trim(), phone: phone.trim(), persons: Number(persons), currency: "INR" }),
       });
       const orderData = await orderRes.json();
-      console.log("Order created:", orderData);
-
-      if (!orderData.success || !orderData.order) {
-        throw new Error(orderData.message || "Failed to create payment order");
-      }
-
+      if (!orderRes.ok || !orderData.success) throw new Error(orderData.message || "Unable to start checkout");
       const options = {
-        key: RAZORPAY_KEY,
+        key: orderData.keyId,
         amount: orderData.order.amount,
-        currency: orderData.order.currency || "INR",
+        currency: orderData.order.currency,
         name: "UK Hikers",
-        description: `Booking: ${blogPost.title}`,
-        image: "/assets/images/logo.png",
+        description: `Full payment — ${blogPost.title}`,
         order_id: orderData.order.id,
-        handler: async function (response) {
-          console.log("Payment successful:", response);
+        prefill: { name: name.trim(), email: email.trim(), contact: phone.trim() },
+        notes: { trekId: id, slotId },
+        theme: { color: "#d6ff3f" },
+        handler: async (response) => {
           try {
             const verifyRes = await fetch(`${API}/payments/verify`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature,
-              }),
+              body: JSON.stringify(response),
             });
             const verifyData = await verifyRes.json();
-            console.log("Verification:", verifyData);
-
-            if (verifyData.success) {
-              await saveBookingToDB(response.razorpay_payment_id);
-            } else {
-              throw new Error("Payment verification failed");
+            if (!verifyRes.ok || !verifyData.success) {
+              throw new Error(verifyData.message || "Payment verification failed");
             }
-          } catch (err) {
-            console.error("Verification error:", err);
-            alert("Payment verification failed. Please contact support.");
+            setBookingMode("paid");
+            setBookingRequestId(verifyData.booking?._id || "");
+            setPaymentId(response.razorpay_payment_id || "");
+            setBookingEmailSent(false);
+            setBookingEmailWarning("");
+            setBookingComplete(true);
+            setShowBooking(false);
             setProcessing(false);
+          } catch (error) {
+            setProcessing(false);
+            alert(error.message + (response.razorpay_payment_id ? `\nPayment ID: ${response.razorpay_payment_id}. Please contact UK Hikers support before paying again.` : ""));
           }
         },
-        prefill: {
-          name: name,
-          email: email,
-          contact: phone,
-        },
-        notes: {
-          trek: blogPost.title,
-          persons: persons,
-        },
-        theme: {
-          color: "#EAB308",
-        },
-        modal: {
-          ondismiss: function () {
-            console.log("Payment dismissed by user");
-            releaseSeats();
-            setProcessing(false);
-          },
-        },
+        modal: { ondismiss: () => setProcessing(false) },
       };
-
-      console.log("Opening Razorpay with options:", options);
-      if (!window.Razorpay) {
-        throw new Error("Razorpay not loaded. Please refresh the page.");
-      }
-
-      const razorpay = new window.Razorpay(options);
-      razorpay.on("payment.failed", function (response) {
-        console.error("Payment failed:", response.error);
-        alert("Payment failed: " + response.error.description);
-        releaseSeats();
+      const checkout = new window.Razorpay(options);
+      checkout.on("payment.failed", (event) => {
         setProcessing(false);
+        alert(event.error?.description || "Payment failed. No booking has been confirmed.");
       });
-      razorpay.open();
-    } catch (err) {
-      console.error("Payment error:", err);
-      alert("Payment failed: " + err.message);
-      releaseSeats();
+      checkout.open();
+    } catch (error) {
+      alert(error.message || "Unable to continue");
       setProcessing(false);
-    }
-  };
-
-  // Handle final booking confirmation
-  const handleBooking = async () => {
-    if (!slotId) {
-      alert("Please select a trek date");
-      return;
-    }
-    if (!name || !email || !phone) {
-      alert("Please fill all details");
-      return;
-    }
-    const selected = slots.find((s) => s._id === slotId);
-    if (!selected) {
-      alert("Invalid slot selected");
-      return;
-    }
-    const seatsLeft = selected.totalSeats - selected.bookedSeats;
-    if (persons > seatsLeft) {
-      alert(`Only ${seatsLeft} seats available`);
-      return;
-    }
-    if (advancePaid > 0) {
-      await handleRazorpayPayment();
-    } else {
-      setProcessing(true);
-      await saveBookingToDB();
     }
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0b1d26] text-white flex items-center justify-center">
+      <div className="nature-page min-h-screen bg-[#0b100e] text-white flex items-center justify-center">
         <div className="text-center">
           <div className="w-12 h-12 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p>Loading Trek...</p>
@@ -339,7 +285,7 @@ const BlogDetailPage = () => {
 
   if (!blogPost) {
     return (
-      <div className="min-h-screen bg-[#0b1d26] text-white flex items-center justify-center">
+      <div className="nature-page min-h-screen bg-[#0b100e] text-white flex items-center justify-center">
         <div className="text-center">
           <h2 className="text-2xl font-bold mb-2">Trek Not Found</h2>
           <p className="text-gray-400">
@@ -351,7 +297,7 @@ const BlogDetailPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#0b1d26] text-[#d1d1d1]">
+    <div className="nature-page min-h-screen bg-[#0b100e] text-[#d1d1d1]">
       <Navbar isScrolled={isScrolled} />
 
       <div className="pt-24 pb-16">
@@ -396,7 +342,7 @@ const BlogDetailPage = () => {
                 return (
                   <h3
                     key={index}
-                    className="text-xl font-semibold text-yellow-400 mt-6"
+                    className="text-xl font-semibold text-[#d6ff3f] mt-6"
                   >
                     {block.text}
                   </h3>
@@ -422,14 +368,14 @@ const BlogDetailPage = () => {
                 return (
                   <ul
                     key={index}
-                    className="space-y-2 bg-[#1a2c35] rounded-xl p-6"
+                    className="space-y-2 bg-[#121a16] rounded-xl p-6"
                   >
                     {block.items?.map((item, i) => (
                       <li
                         key={i}
                         className="flex items-start gap-3 text-gray-300"
                       >
-                        <span className="text-yellow-500">•</span> {item}
+                        <span className="text-[#d6ff3f]">•</span> {item}
                       </li>
                     ))}
                   </ul>
@@ -448,13 +394,13 @@ const BlogDetailPage = () => {
               </h3>
               <div className="space-y-4">
                 {trekReviews.reviews.map((review) => (
-                  <div key={review._id} className="bg-[#1a2c35] p-4 rounded-lg">
+                  <div key={review._id} className="bg-[#121a16] p-4 rounded-lg">
                     <div className="flex justify-between items-start mb-2">
                       <div>
                         <p className="font-semibold text-white">
                           {review.userName}
                         </p>
-                        <p className="text-yellow-400 text-sm">
+                        <p className="text-[#d6ff3f] text-sm">
                           {"⭐".repeat(review.rating)}
                           {"☆".repeat(5 - review.rating)}
                         </p>
@@ -484,7 +430,7 @@ const BlogDetailPage = () => {
 
           {/* Sidebar */}
           <div className="space-y-6">
-            <div className="bg-[#1a2c35] p-6 rounded-xl sticky top-28">
+            <div className="bg-[#121a16] p-6 rounded-xl sticky top-28">
               <h2 className="text-xl font-bold mb-6 text-white">
                 Trek Details
               </h2>
@@ -492,8 +438,8 @@ const BlogDetailPage = () => {
               <div className="space-y-4">
                 <div className="flex justify-between pb-3 border-b border-gray-700">
                   <span className="text-gray-400">Price per person</span>
-                  <span className="text-yellow-400 font-bold">
-                    ₹{blogPost.price?.toLocaleString()}
+                  <span className="text-[#d6ff3f] font-bold">
+                    <TrekPrice trek={blogPost}/>
                   </span>
                 </div>
                 <div className="flex justify-between pb-3 border-b border-gray-700">
@@ -519,8 +465,10 @@ const BlogDetailPage = () => {
                   setShowBooking(true);
                   setBookingStep(1);
                   setBookingComplete(false);
+                  setBookingMode("lead");
+                  setPaymentId("");
                 }}
-                className="w-full mt-6 bg-yellow-600 hover:bg-yellow-700 text-white py-4 rounded-xl font-bold text-lg transition-all"
+                className="w-full mt-6 bg-[#d6ff3f] hover:bg-[#e3ff82] text-[#0b100e] py-4 rounded-xl font-bold text-lg transition-all"
               >
                 Book This Trek
               </button>
@@ -635,9 +583,16 @@ const BlogDetailPage = () => {
                     </div>
                   </div>
                   <button
-                    onClick={() => setBookingStep(2)}
+                    onClick={() => {
+                      if (!slotId) return;
+                      if (!localStorage.getItem("customerToken")) {
+                        navigate("/login", { state: { from: location.pathname, openBooking: true, slotId, persons, phone } });
+                        return;
+                      }
+                      setBookingStep(2);
+                    }}
                     disabled={!slotId}
-                    className="w-full bg-yellow-600 text-white py-3 rounded-xl font-bold disabled:opacity-50"
+                    className="w-full bg-[#d6ff3f] text-[#0b100e] py-3 rounded-xl font-bold disabled:opacity-50"
                   >
                     Continue
                   </button>
@@ -651,27 +606,16 @@ const BlogDetailPage = () => {
                     Your Details
                   </h3>
                   <div className="space-y-4">
-                    <input
-                      type="text"
-                      placeholder="Full Name"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      className="w-full p-3 border rounded-xl"
-                    />
-                    <input
-                      type="email"
-                      placeholder="Email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full p-3 border rounded-xl"
-                    />
-                    <input
-                      type="tel"
-                      placeholder="Phone"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      className="w-full p-3 border rounded-xl"
-                    />
+                    <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
+                      <p className="text-xs uppercase tracking-wide text-gray-500 mb-1">Using your signed-in account</p>
+                      <p className="font-semibold text-gray-900">{name || "Sign in to continue"}</p>
+                      <p className="text-sm text-gray-600 break-all">{email}</p>
+                      <p className="text-xs text-gray-500 mt-2">Name and email are taken from your account.</p>
+                    </div>
+                    <label className="block text-sm font-medium text-gray-700">
+                      Phone number
+                      <input type="tel" inputMode="numeric" autoComplete="tel" placeholder="10-digit mobile number" value={phone} onChange={(e) => setPhone(e.target.value.slice(0, 10))} className="w-full p-3 mt-2 border rounded-xl" required />
+                    </label>
                   </div>
                   <div className="flex gap-3 mt-6">
                     <button
@@ -682,13 +626,8 @@ const BlogDetailPage = () => {
                     </button>
                     <button
                       onClick={() => {
-                        if (!name || name.trim().length < 2) {
-                          alert("Please enter your full name");
-                          return;
-                        }
-                        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-                        if (!email || !emailRegex.test(email)) {
-                          alert("Please enter a valid email address");
+                        if (!localStorage.getItem("customerToken") || !name.trim() || !email.trim()) {
+                          navigate("/login", { state: { from: location.pathname, openBooking: true, slotId, persons, phone } });
                           return;
                         }
                         const phoneRegex = /^[6-9]\d{9}$/;
@@ -698,7 +637,7 @@ const BlogDetailPage = () => {
                         }
                         setBookingStep(3);
                       }}
-                      className="flex-1 bg-yellow-600 text-white py-3 rounded-xl font-bold"
+                      className="flex-1 bg-[#d6ff3f] text-[#0b100e] py-3 rounded-xl font-bold"
                     >
                       Continue
                     </button>
@@ -706,73 +645,26 @@ const BlogDetailPage = () => {
                 </div>
               )}
 
-              {/* Step 3: Payment */}
+              {/* Step 3: Choose full payment or submit a zero-cost lead */}
               {bookingStep === 3 && (
                 <div>
-                  <h3 className="text-lg font-semibold text-gray-800 mb-4">
-                    Payment
-                  </h3>
+                  <h3 className="text-lg font-semibold text-gray-800 mb-4">Choose how to continue</h3>
                   <div className="bg-gray-50 p-4 rounded-xl mb-4">
-                    <p className="text-sm text-gray-600">Total Amount</p>
-                    <p className="text-2xl font-bold text-yellow-600">
-                      ₹{totalAmount.toLocaleString()}
-                    </p>
+                    <p className="text-sm text-gray-600">Full payment for {persons} {persons === 1 ? "person" : "people"}</p>
+                    <p className="text-2xl font-bold text-yellow-600">₹{totalAmount.toLocaleString()}</p>
                   </div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Advance Payment
-                  </label>
-                  <div className="grid grid-cols-3 gap-2 mb-3">
-                    {[
-                      { label: "Pay Later", amount: 0, desc: "Full later" },
-                      {
-                        label: "30% Now",
-                        amount: Math.round(totalAmount * 0.3),
-                        desc: `₹${Math.round(totalAmount * 0.3).toLocaleString()}`,
-                      },
-                      {
-                        label: "50% Now",
-                        amount: Math.round(totalAmount * 0.5),
-                        desc: `₹${Math.round(totalAmount * 0.5).toLocaleString()}`,
-                      },
-                    ].map((opt) => (
-                      <button
-                        key={opt.amount}
-                        onClick={() => setAdvancePaid(opt.amount)}
-                        className={`p-3 rounded-lg border-2 text-center ${advancePaid === opt.amount ? "border-yellow-500 bg-yellow-50" : "border-gray-200"}`}
-                      >
-                        <p className="text-sm font-bold">{opt.label}</p>
-                        <p className="text-xs text-gray-500">{opt.desc}</p>
-                      </button>
-                    ))}
-                  </div>
-                  <input
-                    type="number"
-                    placeholder="Custom amount"
-                    value={advancePaid || ""}
-                    onChange={(e) =>
-                      setAdvancePaid(
-                        Math.min(totalAmount, Number(e.target.value)),
-                      )
-                    }
-                    className="w-full p-3 border rounded-xl mb-4"
-                  />
+                  <button type="button" onClick={() => setBookingMode("paid")} className={`w-full text-left p-4 rounded-xl border-2 mb-3 ${bookingMode === "paid" ? "border-green-600 bg-green-50" : "border-gray-200"}`}>
+                    <span className="block font-bold text-gray-900">Pay full amount now</span>
+                    <span className="block text-sm text-gray-600 mt-1">Secure Razorpay checkout. Seats are allocated only after payment verification.</span>
+                  </button>
+                  <button type="button" onClick={() => setBookingMode("lead")} className={`w-full text-left p-4 rounded-xl border-2 mb-4 ${bookingMode === "lead" ? "border-yellow-500 bg-yellow-50" : "border-gray-200"}`}>
+                    <span className="block font-bold text-gray-900">I'm interested — ₹0</span>
+                    <span className="block text-sm text-gray-600 mt-1">Send your details to our team. No payment and no seat reservation.</span>
+                  </button>
                   <div className="flex gap-3">
-                    <button
-                      onClick={() => setBookingStep(2)}
-                      className="px-4 py-3 border-2 rounded-xl"
-                    >
-                      ← Back
-                    </button>
-                    <button
-                      onClick={handleBooking}
-                      disabled={processing}
-                      className="flex-1 bg-green-600 text-white py-3 rounded-xl font-bold disabled:opacity-50"
-                    >
-                      {processing
-                        ? "Processing..."
-                        : advancePaid > 0
-                          ? `Pay ₹${advancePaid.toLocaleString()}`
-                          : "Confirm Booking"}
+                    <button onClick={() => setBookingStep(2)} className="px-4 py-3 border-2 rounded-xl">← Back</button>
+                    <button onClick={() => handleBooking(bookingMode)} disabled={processing} className="flex-1 bg-[#d6ff3f] text-[#0b100e] py-3 rounded-xl font-bold disabled:opacity-50">
+                      {processing ? (bookingMode === "paid" ? "Preparing checkout..." : "Submitting...") : bookingMode === "paid" ? "Pay securely" : "Submit interest — ₹0"}
                     </button>
                   </div>
                 </div>
@@ -790,22 +682,36 @@ const BlogDetailPage = () => {
               <span className="text-3xl">✓</span>
             </div>
             <h2 className="text-2xl font-bold text-gray-800 mb-2">
-              Booking Confirmed!
+              {bookingMode === "paid" ? "Payment verified!" : "Interest submitted!"}
             </h2>
-            <p className="text-gray-600 mb-6">
-              Your trek has been booked successfully.
+            <p className="text-gray-600 mb-4">
+              {bookingMode === "paid"
+                ? "Your full payment was verified and your booking has been confirmed."
+                : "Your interest has been sent to our team. No payment was taken and seats are not reserved."}
             </p>
+            {bookingMode === "lead" && (bookingEmailWarning ? (
+              <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4">{bookingEmailWarning}</p>
+            ) : bookingEmailSent ? (
+              <p className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg p-3 mb-4">A confirmation email was sent. Please save your reference ID.</p>
+            ) : null)}
+            {bookingRequestId && <div className="bg-gray-100 rounded-lg p-3 mb-5 text-left">
+              <p className="text-xs text-gray-500 mb-1">{bookingMode === "paid" ? "BOOKING ID" : "LEAD / BOOKING REQUEST ID"} — SAVE THIS</p>
+              <p className="font-mono text-sm break-all text-gray-800">{bookingRequestId}</p>
+              {paymentId && <p className="text-xs text-gray-500 mt-2">Payment ID: {paymentId}</p>}
+            </div>}
             <button
               onClick={() => {
                 releaseSeats();
                 setShowBooking(false);
                 setBookingComplete(false);
+                setBookingMode("lead");
+                setPaymentId("");
                 setBookingStep(1);
                 setSlotId("");
                 setPersons(1);
-                setAdvancePaid(0);
+                setBookingRequestId("");
               }}
-              className="w-full bg-yellow-600 text-white py-3 rounded-xl font-bold"
+              className="w-full bg-[#d6ff3f] text-[#0b100e] py-3 rounded-xl font-bold"
             >
               Done
             </button>

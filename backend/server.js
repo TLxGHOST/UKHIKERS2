@@ -12,18 +12,18 @@ import slotRoutes from "./routes/slotRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import adminBookingRoutes from "./routes/adminBookingRoutes.js";
 import paymentRoutes from "./routes/paymentRoutes.js";
+import userRoutes from "./routes/userRoutes.js";
 
 dotenv.config();
 
 const app = express();
 
-const allowedOrigins = [
-  "http://localhost:5173",
-  "https://uk-hikers-backend.fly.dev",
-  "https://your-frontend.vercel.app", // Your actual Vercel URL
-  /\.fly\.dev$/,  // Allow all fly.dev subdomains
-  /\.vercel\.app$/ // Allow all vercel.app subdomains
-];
+const configuredOrigins = (process.env.FRONTEND_URL || "")
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/$/, ""))
+  .filter(Boolean);
+
+const allowedOrigins = ["http://localhost:5173", ...configuredOrigins];
 
 /* MIDDLEWARE */
 app.use(cors({
@@ -53,7 +53,12 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/admin/bookings", adminBookingRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/reviews", reviewRoutes);
-/* TEST ROUTE */
+app.use("/api/users", userRoutes);
+/* Health check for local use and deployment platforms */
+app.get("/health", (req, res) => {
+  res.status(200).json({ success: true, message: "UK Hikers API is healthy" });
+});
+
 app.get("/", (req, res) => {
   res.send("API is running...");
 });

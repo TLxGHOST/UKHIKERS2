@@ -9,6 +9,7 @@ const AdminTreks = () => {
   // Add Trek form
   const [showAddTrek, setShowAddTrek] = useState(false);
   const [title, setTitle] = useState("");
+  const [priceDiscount, setPriceDiscount] = useState(0);
   const [price, setPrice] = useState("");
   const [difficulty, setDifficulty] = useState("moderate");
   const [duration, setDuration] = useState("");
@@ -18,6 +19,7 @@ const AdminTreks = () => {
   // Edit Trek form
   const [editingTrek, setEditingTrek] = useState(null);
   const [editTitle, setEditTitle] = useState("");
+  const [editPriceDiscount, setEditPriceDiscount] = useState(0);
   const [editPrice, setEditPrice] = useState("");
   const [editDifficulty, setEditDifficulty] = useState("moderate");
   const [editDuration, setEditDuration] = useState("");
@@ -126,7 +128,7 @@ const AdminTreks = () => {
     try {
       await api.post("/blogs", {
         title,
-        price: Number(price),
+        price: Number(price), discountPercent: Number(priceDiscount),
         difficulty,
         duration,
         excerpt,
@@ -139,7 +141,7 @@ const AdminTreks = () => {
       alert("Trek added successfully!");
       setShowAddTrek(false);
       setTitle("");
-      setPrice("");
+      setPrice(""); setPriceDiscount(0);
       setDifficulty("moderate");
       setDuration("");
       setExcerpt("");
@@ -159,7 +161,7 @@ const AdminTreks = () => {
   const handleEditTrek = (trek) => {
     setEditingTrek(trek._id);
     setEditTitle(trek.title);
-    setEditPrice(trek.price);
+    setEditPrice(trek.price); setEditPriceDiscount(trek.discountPercent || 0);
     setEditDifficulty(trek.difficulty || "moderate");
     setEditDuration(trek.duration);
     setEditExcerpt(trek.excerpt || "");
@@ -173,7 +175,7 @@ const AdminTreks = () => {
     try {
       await api.put(`/blogs/${editingTrek}`, {
         title: editTitle,
-        price: Number(editPrice),
+        price: Number(editPrice), discountPercent: Number(editPriceDiscount),
         difficulty: editDifficulty,
         duration: editDuration,
         excerpt: editExcerpt,
@@ -381,6 +383,7 @@ const AdminTreks = () => {
                   className="w-full border p-2 rounded text-black"
                   required
                 />
+                <label>Live discount (%)<input className="block w-full border p-2 rounded text-black" type="number" min="0" max="99" step="1" value={priceDiscount} onChange={e=>setPriceDiscount(e.target.value)}/></label>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -634,6 +637,7 @@ const AdminTreks = () => {
                   className="w-full border p-2 rounded text-black"
                   required
                 />
+                <label>Live discount (%)<input className="block w-full border p-2 rounded text-black" type="number" min="0" max="99" step="1" value={editPriceDiscount} onChange={e=>setEditPriceDiscount(e.target.value)}/></label>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -967,7 +971,7 @@ const AdminTreks = () => {
                       {trek.title}
                     </h3>
                     <p className="text-sm text-gray-600">
-                      ₹{trek.price} | {trek.difficulty} | {trek.duration}
+                      ₹{trek.price}{trek.discountPercent > 0 && ` → ₹${trek.pricing?.unitPrice} (${trek.discountPercent}% off)`} | {trek.difficulty} | {trek.duration}
                     </p>
                     {trek.excerpt && (
                       <p className="text-xs text-gray-500 mt-1 line-clamp-1">

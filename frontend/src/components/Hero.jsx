@@ -1,90 +1,55 @@
 import { useEffect, useRef } from "react";
+import { ArrowDown, ArrowUpRight, Leaf, Sprout } from "lucide-react";
 import { Link } from "react-router-dom";
 
 const Hero = () => {
-  const titleRef = useRef(null);
-  const subtitleRef = useRef(null);
-  const buttonRef = useRef(null);
+  const heroRef = useRef(null);
 
   useEffect(() => {
-    const elements = [titleRef.current, subtitleRef.current, buttonRef.current];
+    const hero = heroRef.current;
+    if (!hero) return undefined;
 
-    elements.forEach((el) => {
-      if (el) {
-        el.style.opacity = "0";
-        el.style.transform = "translateY(20px)";
-      }
-    });
+    let frameId = 0;
+    const updateScrollFade = () => {
+      cancelAnimationFrame(frameId);
+      frameId = requestAnimationFrame(() => {
+        const distance = Math.max(1, hero.offsetHeight * 0.58);
+        const progress = Math.min(1, Math.max(0, (window.scrollY - hero.offsetTop) / distance));
+        hero.style.setProperty("--hero-scroll-progress", progress.toFixed(3));
+        hero.style.setProperty("--hero-scroll-offset", `${-progress * 38}px`);
+        const heroContent = hero.querySelector(".nature-hero__content");
+        if (heroContent) heroContent.style.pointerEvents = progress > 0.96 ? "none" : "auto";
+      });
+    };
 
-    setTimeout(() => {
-      if (titleRef.current) {
-        titleRef.current.style.transition = "all 0.8s ease-out";
-        titleRef.current.style.opacity = "1";
-        titleRef.current.style.transform = "translateY(0)";
-      }
-    }, 300);
+    updateScrollFade();
+    window.addEventListener("scroll", updateScrollFade, { passive: true });
+    window.addEventListener("resize", updateScrollFade);
 
-    setTimeout(() => {
-      if (subtitleRef.current) {
-        subtitleRef.current.style.transition = "all 0.8s ease-out";
-        subtitleRef.current.style.opacity = "1";
-        subtitleRef.current.style.transform = "translateY(0)";
-      }
-    }, 600);
-
-    setTimeout(() => {
-      if (buttonRef.current) {
-        buttonRef.current.style.transition = "all 0.8s ease-out";
-        buttonRef.current.style.opacity = "1";
-        buttonRef.current.style.transform = "translateY(0)";
-      }
-    }, 900);
+    return () => {
+      cancelAnimationFrame(frameId);
+      window.removeEventListener("scroll", updateScrollFade);
+      window.removeEventListener("resize", updateScrollFade);
+    };
   }, []);
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center px-4 overflow-hidden">
-      {/* Background */}
-      <div
-        className="absolute inset-0 bg-cover bg-center z-0"
-        style={{
-          backgroundImage: "url('/assets/images/6.jpg')",
-          backgroundAttachment: "fixed",
-        }}
-      >
-        <div className="absolute inset-0 bg-[#0b1d26] opacity-40"></div>
-      </div>
-
-      {/* Content */}
-      <div className="z-10 text-center max-w-4xl">
-        <div className="inline-flex items-center mb-8 text-[#e0f0e9]">
-          <span className="h-[1px] w-8 bg-[#e0f0e9] mr-4"></span>
-          <p className="uppercase tracking-widest text-sm">Hike With Us</p>
+    <section className="nature-hero" ref={heroRef}>
+      <div className="nature-hero__photo" aria-hidden="true" />
+      <div className="nature-hero__veil" aria-hidden="true" />
+      <div className="nature-hero__content">
+        <div className="nature-kicker"><span><Leaf size={15} /></span> Thoughtfully guided journeys · Uttarakhand, India</div>
+        <h1>Find your<br /><em>kind of wild.</em></h1>
+        <p className="nature-hero__intro">Step away from the everyday and into the mountains. Discover welcoming trails, local knowledge and moments that stay with you long after the journey home.</p>
+        <div className="nature-hero__actions">
+          <Link to="/equipment" className="nature-button">Explore our treks <ArrowUpRight size={17} /></Link>
+          <Link to="/about" className="nature-text-link">A little about us <span>↗</span></Link>
         </div>
-
-        <h1
-          ref={titleRef}
-          className="text-4xl sm:text-5xl lg:text-[56px] font-bold text-white font-[Playfair_Display] leading-tight mb-6"
-        >
-          Be Prepared For The Mountains And Beyond!
-        </h1>
-
-        <p
-          ref={subtitleRef}
-          className="text-lg md:text-xl text-[#d1d1d1] mb-10"
-        >
-          A Hiking Trip for Nature Lovers and Adventurers Alike.
-        </p>
-
-        <Link
-          ref={buttonRef}
-          to="/equipment"
-          className="inline-flex items-center space-x-2 px-8 py-3 border border-white text-white hover:bg-[#1a2c35] rounded-lg transition-all duration-300"
-        >
-          <span>Explore Now</span>
-          <i className="fas fa-arrow-right"></i>
-        </Link>
       </div>
-    </div>
+      <div className="nature-hero__caption"><span className="nature-hero__caption-line" /> <span>THE HIMALAYAS, AT YOUR PACE</span><span className="nature-hero__caption-index">01 / 03</span></div>
+      <a className="nature-hero__scroll" href="#trail-stories" aria-label="Scroll to discover"><ArrowDown size={16} /><span>Take the scenic route</span></a>
+      <div className="nature-hero__badge"><Sprout size={19} /><span>Leave only<br />footprints.</span></div>
+    </section>
   );
 };
 

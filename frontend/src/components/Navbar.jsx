@@ -1,165 +1,89 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { ArrowUpRight, ChevronDown, Heart, Menu, Mountain, ReceiptText, UserRound, X } from "lucide-react";
 
 const Navbar = ({ isScrolled }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [customerName, setCustomerName] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("customerUser") || "null")?.name || "My account"; } catch { return "My account"; }
+  });
   const location = useLocation();
   const navigate = useNavigate();
-  const token = localStorage.getItem("adminToken");
-
+  const customerToken = localStorage.getItem("customerToken");
   const isActive = (path) => location.pathname === path;
+  const closeMenu = () => setMobileMenuOpen(false);
+  useEffect(() => { setMobileMenuOpen(false); setAccountMenuOpen(false); }, [location.pathname]);
+  useEffect(() => {
+    const syncCustomer = () => {
+      try { setCustomerName(JSON.parse(localStorage.getItem("customerUser") || "null")?.name || "My account"); } catch { setCustomerName("My account"); }
+    };
+    window.addEventListener("storage", syncCustomer);
+    window.addEventListener("customer-auth-changed", syncCustomer);
+    return () => { window.removeEventListener("storage", syncCustomer); window.removeEventListener("customer-auth-changed", syncCustomer); };
+  }, []);
 
-  const logout = () => {
-    localStorage.removeItem("adminToken");
-    navigate("/");
+  const customerLogout = () => {
+    localStorage.removeItem("customerToken");
+    localStorage.removeItem("customerUser");
+    setCustomerName("My account");
+    setAccountMenuOpen(false);
+    closeMenu();
+    navigate("/", { replace: true });
     window.location.reload();
   };
-
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (mobileMenuOpen && !event.target.closest(".mobile-menu-container")) {
-        setMobileMenuOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    if (!mobileMenuOpen) return undefined;
+    const handleKeyDown = (event) => { if (event.key === "Escape") setMobileMenuOpen(false); };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
   }, [mobileMenuOpen]);
 
-  return (
-    <nav
-      className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${isScrolled ? "bg-[#0b1d26cc] backdrop-blur-sm" : "bg-transparent"}`}
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-20 items-center">
-          <Link
-            to="/"
-            className="text-white font-[Playfair_Display] font-bold text-2xl tracking-wide"
-          >
-            UK HIKERS
-          </Link>
-          <div className="hidden md:flex space-x-8">
-            {/* Desktop nav unchanged */}
-            <Link
-              to="/"
-              className={`text-white px-3 py-2 text-sm font-medium ${isActive("/") ? "border-b-2 border-yellow-500" : ""}`}
-            >
-              Home
-            </Link>
-            <Link
-              to="/equipment"
-              className={`text-white px-3 py-2 text-sm font-medium ${isActive("/equipment") ? "border-b-2 border-yellow-500" : ""}`}
-            >
-              Treks
-            </Link>
-            <Link
-              to="/about"
-              className={`text-white px-3 py-2 text-sm font-medium ${isActive("/about") ? "border-b-2 border-yellow-500" : ""}`}
-            >
-              About
-            </Link>
-            <Link
-              to="/track-booking"
-              className="text-white px-3 py-2 text-sm font-medium"
-            >
-              Track Booking
-            </Link>
-            {!token ? (
-              <Link
-                to="/admin/login"
-                className="text-white px-3 py-2 text-sm font-medium hover:text-yellow-400"
-              >
-                {/* Login */}
-              </Link>
-            ) : (
-              <>
-                <Link
-                  to="/admin"
-                  className="text-white px-3 py-2 text-sm font-medium hover:text-yellow-400"
-                >
-                  Dashboard
-                </Link>
-                <button
-                  onClick={logout}
-                  className="text-white px-3 py-2 text-sm font-medium hover:text-red-400"
-                >
-                  Logout
-                </button>
-              </>
-            )}
-          </div>
-          <button
-            className="md:hidden text-white"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          >
-            <i
-              className={`fas ${mobileMenuOpen ? "fa-times" : "fa-bars"} text-xl`}
-            ></i>
-          </button>
-        </div>
-      </div>
+  const links = [
+    { to: "/", label: "Home" },
+    { to: "/equipment", label: "Explore treks" },
+    { to: "/about", label: "Our story" },
+    { to: "/track-booking", label: "Track booking" },
+  ];
 
-      {/* Mobile Menu */}
-      {mobileMenuOpen && (
-        <div className="md:hidden mobile-menu-container bg-[#0b1d26]">
-          <Link
-            to="/"
-            className="block px-4 py-3 text-white"
-            onClick={() => setMobileMenuOpen(false)}
-          >
-            Home
-          </Link>
-          <Link
-            to="/equipment"
-            className="block px-4 py-3 text-white"
-            onClick={() => setMobileMenuOpen(false)}
-          >
-            Treks
-          </Link>
-          <Link
-            to="/about"
-            className="block px-4 py-3 text-white"
-            onClick={() => setMobileMenuOpen(false)}
-          >
-            About
-          </Link>
-          <Link
-            to="/track-booking"
-            className="block px-4 py-3 text-white"
-            onClick={() => setMobileMenuOpen(false)}
-          >
-            Track Booking
-          </Link>
-          {!token ? (
-            <Link
-              to="/admin/login"
-              className="block px-4 py-3 text-white"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              Admin Login
-            </Link>
-          ) : (
-            <>
-              <Link
-                to="/admin"
-                className="block px-4 py-3 text-white"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Dashboard
-              </Link>
-              <button
-                onClick={() => {
-                  logout();
-                  setMobileMenuOpen(false);
-                }}
-                className="block w-full text-left px-4 py-3 text-white"
-              >
-                Logout
-              </button>
-            </>
-          )}
+  return (
+    <header className={`site-nav nature-nav ${isScrolled || location.pathname !== "/" ? "site-nav--scrolled" : ""}`}>
+      <nav className="site-nav__inner" aria-label="Main navigation">
+        <Link to="/" className="site-nav__brand" aria-label="UK Hikers home">
+          <span className="site-nav__mark"><Mountain size={22} strokeWidth={1.9} /></span>
+          <span className="site-nav__wordmark">UK HIKERS<small>WANDER WELL. LEAVE LIGHTLY.</small></span>
+        </Link>
+        <div className="site-nav__links">
+          {links.map((link) => <Link key={link.to} to={link.to} className={`site-nav__link ${isActive(link.to) ? "is-active" : ""}`}>{link.label}</Link>)}
+          {customerToken ? <div className="customer-nav-account">
+            <button type="button" className={`site-nav__link customer-nav-trigger ${accountMenuOpen ? "is-active" : ""}`} aria-expanded={accountMenuOpen} onClick={() => setAccountMenuOpen((open) => !open)}><UserRound size={15} /><span>{customerName}</span><ChevronDown size={14} /></button>
+            {accountMenuOpen && <div className="customer-nav-dropdown">
+              <Link to="/account"><UserRound size={15} /> My profile</Link>
+              <Link to="/account#bookings"><Mountain size={15} /> My bookings</Link>
+              <Link to="/account#wishlist"><Heart size={15} /> My wishlist</Link>
+              <Link to="/account#invoices"><ReceiptText size={15} /> My invoices</Link>
+              <button type="button" onClick={customerLogout}><X size={15} /> Sign out</button>
+            </div>}
+          </div> : <Link to="/login" className={`site-nav__link ${isActive("/login") || isActive("/register") ? "is-active" : ""}`}>Sign in</Link>}
         </div>
-      )}
-    </nav>
+        <Link to="/equipment" className="site-nav__cta">Find a trek <ArrowUpRight size={16} /></Link>
+        <button type="button" className="site-nav__menu-toggle" aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={mobileMenuOpen} aria-controls="mobile-navigation" onClick={() => setMobileMenuOpen((open) => !open)}>
+          {mobileMenuOpen ? <X size={23} /> : <Menu size={23} />}
+        </button>
+      </nav>
+      {mobileMenuOpen && <div className="site-nav__mobile" id="mobile-navigation">
+        {links.map((link) => <Link key={link.to} to={link.to} onClick={closeMenu} className={isActive(link.to) ? "is-active" : ""}>{link.label}<ArrowUpRight size={16} /></Link>)}
+        {customerToken ? <>
+          <div className="site-nav__mobile-label">SIGNED IN AS {customerName.toUpperCase()}</div>
+          <Link to="/account" onClick={closeMenu}>My profile<ArrowUpRight size={16} /></Link>
+          <Link to="/account#bookings" onClick={closeMenu}>My bookings<ArrowUpRight size={16} /></Link>
+          <Link to="/account#wishlist" onClick={closeMenu}>My wishlist<Heart size={16} /></Link>
+          <Link to="/account#invoices" onClick={closeMenu}>My invoices<ReceiptText size={16} /></Link>
+          <button type="button" onClick={customerLogout}>Sign out</button>
+        </> : <Link to="/login" onClick={closeMenu}>Sign in<ArrowUpRight size={16} /></Link>}
+        <Link to="/equipment" onClick={closeMenu} className="site-nav__mobile-cta">Find your next trek <ArrowUpRight size={17} /></Link>
+      </div>}
+    </header>
   );
 };
 

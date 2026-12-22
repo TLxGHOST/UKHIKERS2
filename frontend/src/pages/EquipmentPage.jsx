@@ -1,154 +1,204 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import TrekPrice from "../components/TrekPrice";
+import { useState, useEffect, useMemo } from "react";
+import { Link } from "react-router-dom";
+import { ArrowUpRight, Clock3, Heart, MapPin, Mountain, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import "../styles/trek-interactions.css";
+import api from "../api/axios";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const DIFFICULTIES = ["All levels", "Easy", "Moderate", "Difficult"];
 
 const EquipmentPage = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [treks, setTreks] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [difficulty, setDifficulty] = useState("All levels");
+  const [sortBy, setSortBy] = useState("featured");
+  const [wishlist, setWishlist] = useState(new Set());
+  const [wishlistMessage, setWishlistMessage] = useState("");
 
-  const navigate = useNavigate();
-
-  /* Navbar scroll state */
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 50);
     window.addEventListener("scroll", handleScroll);
-
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  /* Fetch trek/blog data from backend */
   useEffect(() => {
     const fetchTreks = async () => {
       try {
         const res = await fetch(`${API}/blogs`);
+        if (!res.ok) throw new Error("Could not load treks");
         const data = await res.json();
-
-        setTreks(data.data || []);
+        setTreks(Array.isArray(data.data) ? data.data : []);
       } catch (error) {
         console.error("Error fetching treks:", error);
       } finally {
         setLoading(false);
       }
     };
-
     fetchTreks();
   }, []);
 
-  /* Loading UI */
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[#0b1d26] text-white flex items-center justify-center">
-        Loading Treks...
-      </div>
-    );
-  }
+  useEffect(() => {
+    if (!localStorage.getItem("customerToken")) return;
+    api.get("/users/me").then(({ data }) => {
+      const ids = (data.user?.wishlist || []).map((item) => typeof item === "string" ? item : item?._id).filter(Boolean);
+      setWishlist(new Set(ids));
+    }).catch(() => {});
+  }, []);
+
+  const toggleWishlist = async (trekId) => {
+    if (!localStorage.getItem("customerToken")) {
+      window.location.assign("/login");
+      return;
+    }
+    setWishlistMessage("");
+    try {
+      if (wishlist.has(trekId)) {
+        await api.delete(`/users/wishlist/${trekId}`);
+        setWishlist((current) => { const next = new Set(current); next.delete(trekId); return next; });
+        setWishlistMessage("Removed from your wishlist.");
+      } else {
+        await api.post(`/users/wishlist/${trekId}`);
+        setWishlist((current) => new Set(current).add(trekId));
+        setWishlistMessage("Saved to your wishlist.");
+      }
+    } catch (error) {
+      setWishlistMessage(error.response?.data?.message || "Could not update your wishlist. Please try again.");
+    }
+  };
+
+  const filteredTreks = useMemo(() => {
+    const query = searchTerm.trim().toLowerCase();
+    const filtered = treks.filter((trek) => {
+      const matchesSearch = !query || [trek.title, trek.excerpt, trek.description, trek.location, trek.difficulty]
+        .some((value) => String(value || "").toLowerCase().includes(query));
+      const trekDifficulty = String(trek.difficulty || "").toLowerCase();
+      const difficultyTerms = difficulty === "Difficult" ? ["difficult", "hard", "challenging"] : [difficulty.toLowerCase()];
+      const matchesDifficulty = difficulty === "All levels" || difficultyTerms.some((term) => trekDifficulty.includes(term));
+      return matchesSearch && matchesDifficulty;
+    });
+
+    if (sortBy === "price-low") filtered.sort((a, b) => Number(a.pricing?.unitPrice ?? a.price ?? 0) - Number(b.pricing?.unitPrice ?? b.price ?? 0));
+    if (sortBy === "price-high") filtered.sort((a, b) => Number(b.pricing?.unitPrice ?? b.price ?? 0) - Number(a.pricing?.unitPrice ?? a.price ?? 0));
+    if (sortBy === "name") filtered.sort((a, b) => String(a.title || "").localeCompare(String(b.title || "")));
+    return filtered;
+  }, [treks, searchTerm, difficulty, sortBy]);
+
+  const clearFilters = () => {
+    setSearchTerm("");
+    setDifficulty("All levels");
+    setSortBy("featured");
+  };
+  const hasActiveFilters = searchTerm.trim() || difficulty !== "All levels" || sortBy !== "featured";
 
   return (
-    <div className="min-h-screen bg-[#0b1d26] font-[Inter] text-[#d1d1d1]">
-      <Navbar isScrolled={isScrolled} active="Equipment" />
-
-      {/* Hero Section */}
-      <div className="relative pt-28 pb-10 px-4 sm:px-6 lg:px-8 text-center bg-gradient-to-b from-[#0b1d26] via-[#0c2029] to-[#0b1d26]">
-        <h1 className="text-4xl md:text-5xl font-bold mb-4 font-[Playfair_Display] text-white">
-          Essential Treks
-        </h1>
-
-        <p className="max-w-2xl mx-auto text-lg">
-          Discover the most beautiful Himalayan treks curated for adventurers
-          and nature lovers.
-        </p>
-
-        <p className="max-w-2xl mx-auto text-sm mt-4 text-yellow-400">
-          💡 Click on any trek to view complete details
-        </p>
-      </div>
-
-      {/* Trek Cards */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {treks.map((trek) => (
-            <div
-              key={trek._id}
-              onClick={() => navigate(`/blog/${trek._id}`)}
-              className="cursor-pointer group"
-            >
-              <div className="bg-[#1a2c35] rounded-xl overflow-hidden shadow-lg h-full transition-all duration-300 group-hover:scale-[1.02]">
-                {/* IMAGE */}
-                <div className="h-48 overflow-hidden relative">
-                  <img
-                    src={trek.imageUrl}
-                    alt={trek.title}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                  />
-
-                  {/* Discount Badge */}
-                  {trek.discount && (
-                    <div className="absolute top-3 left-3 bg-red-600 text-white text-xs px-3 py-1 rounded-full font-semibold">
-                      {trek.discount}% OFF
-                    </div>
-                  )}
-                </div>
-
-                {/* CONTENT */}
-                <div className="p-5">
-                  <h3 className="text-xl font-bold text-white mb-2 group-hover:text-yellow-400 transition">
-                    {trek.title}
-                  </h3>
-
-                  <p className="text-sm text-gray-300 mb-4 line-clamp-2">
-                    {trek.excerpt}
-                  </p>
-
-                  {/* TREK INFO GRID */}
-                  <div className="grid grid-cols-2 gap-3 text-sm mb-4">
-                    <div className="bg-[#0b1d26] p-2 rounded text-center">
-                      <p className="text-gray-400">Price</p>
-                      <p className="text-yellow-400 font-semibold">
-                        ₹{trek.price}
-                      </p>
-                    </div>
-
-                    <div className="bg-[#0b1d26] p-2 rounded text-center">
-                      <p className="text-gray-400">Difficulty</p>
-                      <p className="text-white">{trek.difficulty}</p>
-                    </div>
-
-                    <div className="bg-[#0b1d26] p-2 rounded text-center">
-                      <p className="text-gray-400">Duration</p>
-                      <p className="text-white">{trek.duration}</p>
-                    </div>
-
-                    <div className="bg-[#0b1d26] p-2 rounded text-center">
-                      <p className="text-gray-400">Discount</p>
-                      <p className="text-green-400">
-                        {trek.discount ? `${trek.discount}%` : "—"}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* CTA */}
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      navigate(`/blog/${trek._id}`);
-                    }}
-                    className="w-full bg-yellow-600 hover:bg-yellow-700 text-white py-2 rounded font-medium transition"
-                  >
-                    Book Now
-                  </button>
-
-                  {/* </div> */}
-                </div>
-              </div>
-            </div>
-          ))}
+    <div className="trek-page">
+      <Navbar isScrolled={isScrolled} />
+      <section className="trek-hero">
+        <div className="trek-hero__image" aria-hidden="true" />
+        <div className="trek-hero__shade" aria-hidden="true" />
+        <div className="trek-hero__content">
+          <span className="trek-hero__eyebrow"><Mountain size={15} /> THE MOUNTAINS ARE WAITING</span>
+          <h1>Pick your<br /><span>kind of wild.</span></h1>
+          <p>From first-time trail days to high-altitude horizons, find a trek that gets you out there.</p>
+          <div className="trek-hero__meta"><span><MapPin size={15} /> Uttarakhand, India</span><span><Sparkles size={15} /> Curated for real adventure</span></div>
         </div>
-      </div>
+        <span className="trek-hero__index" aria-hidden="true">EXPLORE / 01</span>
+      </section>
 
+      <section className="trek-listing" aria-labelledby="trek-listing-title">
+        <div className="trek-listing__heading">
+          <div><span className="trek-listing__eyebrow">YOUR NEXT CHAPTER</span><h2 id="trek-listing-title">Find your trail<span>.</span></h2></div>
+          {!loading && <p aria-live="polite">{filteredTreks.length} {filteredTreks.length === 1 ? "experience" : "experiences"}{hasActiveFilters ? " found" : " to explore"}</p>}
+        </div>
+
+        {wishlistMessage && <p className="wishlist-feedback" role="status">{wishlistMessage}</p>}
+
+        {!loading && treks.length > 0 && (
+          <div className="trek-finder">
+            <div className="trek-finder__search">
+              <Search size={19} aria-hidden="true" />
+              <input
+                type="search"
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                placeholder="Search treks, places, or keywords..."
+                aria-label="Search treks"
+              />
+              {searchTerm && <button type="button" className="trek-finder__clear-search" onClick={() => setSearchTerm("")} aria-label="Clear search"><X size={16} /></button>}
+            </div>
+            <div className="trek-finder__bottom">
+              <div className="trek-finder__difficulty" role="group" aria-label="Filter by difficulty">
+                <span className="trek-finder__label"><SlidersHorizontal size={14} /> DIFFICULTY</span>
+                {DIFFICULTIES.map((level) => (
+                  <button
+                    key={level}
+                    type="button"
+                    className={`trek-filter-chip ${difficulty === level ? "trek-filter-chip--active" : ""}`}
+                    onClick={() => setDifficulty(level)}
+                    aria-pressed={difficulty === level}
+                  >{level}</button>
+                ))}
+              </div>
+              <label className="trek-finder__sort">
+                <span>SORT BY</span>
+                <select value={sortBy} onChange={(event) => setSortBy(event.target.value)} aria-label="Sort treks">
+                  <option value="featured">Featured</option>
+                  <option value="price-low">Price: low to high</option>
+                  <option value="price-high">Price: high to low</option>
+                  <option value="name">Name: A to Z</option>
+                </select>
+              </label>
+            </div>
+            {hasActiveFilters && <button type="button" className="trek-finder__reset" onClick={clearFilters}>Reset filters <X size={14} /></button>}
+          </div>
+        )}
+
+        {loading ? (
+          <div className="trek-state" role="status"><span className="loader" /><p>Finding the trails...</p></div>
+        ) : treks.length === 0 ? (
+          <div className="trek-state"><Mountain size={34} /><h3>New trails are on the way.</h3><p>Check back soon for your next mountain escape.</p></div>
+        ) : filteredTreks.length === 0 ? (
+          <div className="trek-state trek-state--empty">
+            <Search size={32} /><h3>No trails match just yet.</h3>
+            <p>Try a different search or open up your difficulty filter.</p>
+            <button type="button" className="trek-finder__reset trek-finder__reset--empty" onClick={clearFilters}>Show all treks <ArrowUpRight size={15} /></button>
+          </div>
+        ) : (
+          <div className="trek-grid" aria-live="polite">
+            {filteredTreks.map((trek, index) => (
+              <article key={trek._id} className="trek-card">
+                <Link to={`/blog/${trek._id}`} className="trek-card__image-link" aria-label={`View ${trek.title}`}>
+                  <div className="trek-card__image-wrap">
+                    <img src={trek.imageUrl || "/assets/images/6.jpg"} alt={trek.title} loading="lazy" />
+                    <span className="trek-card__number">{String(index + 1).padStart(2, "0")}</span>
+                    {trek.discount ? <span className="trek-card__discount">{trek.discount}% OFF</span> : null}
+                    <span className="trek-card__image-arrow"><ArrowUpRight size={20} /></span>
+                  </div>
+                </Link>
+                <div className="trek-card__body">
+                  <div className="trek-card__eyebrow"><Mountain size={13} /> HIMALAYAN ESCAPE</div>
+                  <button type="button" className={`trek-wishlist-button ${wishlist.has(trek._id) ? "is-saved" : ""}`} onClick={() => toggleWishlist(trek._id)} aria-pressed={wishlist.has(trek._id)} aria-label={wishlist.has(trek._id) ? `Remove ${trek.title} from wishlist` : `Save ${trek.title} to wishlist`}><Heart size={16} fill={wishlist.has(trek._id) ? "currentColor" : "none"} /> {wishlist.has(trek._id) ? "Saved" : "Save trek"}</button>
+                  <h3><Link to={`/blog/${trek._id}`}>{trek.title}</Link></h3>
+                  <p className="trek-card__excerpt">{trek.excerpt || "Discover a memorable route through the mountains with the UK Hikers crew."}</p>
+                  <div className="trek-card__facts">
+                    <div><span>DIFFICULTY</span><strong>{trek.difficulty || "All levels"}</strong></div>
+                    <div><span>DURATION</span><strong><Clock3 size={13} /> {trek.duration || "See details"}</strong></div>
+                  </div>
+                  <div className="trek-card__bottom">
+                    <div><span>FROM</span><strong><TrekPrice trek={trek}/></strong></div>
+                    <Link to={`/blog/${trek._id}`} className="trek-card__cta">Explore trek <ArrowUpRight size={16} /></Link>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
       <Footer />
     </div>
   );
