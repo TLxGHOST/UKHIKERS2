@@ -29,18 +29,21 @@ export function resolveMediaUrl(path?: string) {
   return `${origin}/${path.replace(/^\//, '')}`;
 }
 
-export async function getTreks(): Promise<Trek[]> {
-  const response = await fetch(`${API_BASE_URL}/blogs`);
-  if (!response.ok) {
-    throw new Error(`Unable to load treks (HTTP ${response.status}).`);
+export async function getListPages<T>(path: string): Promise<T[]> {
+  const rows: T[] = [];
+  for (let page = 1; ; page++) {
+    const response = await fetch(`${API_BASE_URL}${path}?page=${page}&limit=100`);
+    const result = (await response.json()) as ApiResponse<T[]>;
+    if (!response.ok || !Array.isArray(result.data)) {
+      throw new Error(result.message || 'Unable to load the requested list.');
+    }
+    rows.push(...result.data);
+    if (response.headers.get('X-Has-More') !== 'true') return rows;
   }
+}
 
-  const result = (await response.json()) as ApiResponse<Trek[]>;
-  if (!Array.isArray(result.data)) {
-    throw new Error(result.message || 'The trek service returned an unexpected response.');
-  }
-
-  return result.data;
+export function getTreks(): Promise<Trek[]> {
+  return getListPages<Trek>('/blogs');
 }
 
 export async function getTrekById(id: string): Promise<Trek> {

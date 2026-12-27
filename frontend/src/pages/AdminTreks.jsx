@@ -1,3 +1,5 @@
+import { getAllPages } from "../api/getAllPages";
+import ViewportImage from "../components/ViewportImage";
 import { useEffect, useState } from "react";
 import api from "../api/axios";
 
@@ -39,7 +41,12 @@ const AdminTreks = () => {
   // Fetch all treks
   const fetchTreks = async () => {
     try {
-      const res = await api.get("/blogs");
+      const [res, departures] = await Promise.all([
+        getAllPages("/blogs"), getAllPages("/slots", {params:{trekRefs:"id"}})
+      ]);
+      const grouped = {};
+      for (const slot of departures.data.data) (grouped[slot.trekId] ??= []).push(slot);
+      setSlots(grouped);
       setTreks(res.data.data || []);
     } catch (err) {
       console.error("Failed to fetch treks:", err);
@@ -51,7 +58,7 @@ const AdminTreks = () => {
   // Fetch slots for a specific trek
   const fetchSlots = async (trekId) => {
     try {
-      const res = await api.get(`/slots/trek/${trekId}`);
+      const res = await getAllPages(`/slots/trek/${trekId}`);
       setSlots((prev) => ({
         ...prev,
         [trekId]: res.data.data || [],
@@ -65,11 +72,7 @@ const AdminTreks = () => {
     fetchTreks();
   }, []);
 
-  useEffect(() => {
-    treks.forEach((trek) => {
-      fetchSlots(trek._id);
-    });
-  }, [treks]);
+
 
   // 🆕 Content Block Helpers
   const addContentBlock = (type, isEdit = false) => {
@@ -957,7 +960,7 @@ const AdminTreks = () => {
               <div className="flex justify-between items-start mb-4">
                 <div className="flex items-start space-x-4">
                   {trek.imageUrl && (
-                    <img
+                    <ViewportImage
                       src={trek.imageUrl}
                       alt={trek.title}
                       className="w-24 h-16 object-cover rounded"

@@ -1,3 +1,4 @@
+import { pagination, pageRows } from "../utils/pagination.js";
 import Booking from "../models/Booking.js";
 import Blog from "../models/Blog.js";
 import express from "express";
@@ -11,9 +12,12 @@ import { emailInvoice } from "../utils/paidInvoice.js";
 const router = express.Router();
 const staff = authorize("manager", "super_admin");
 router.use(protect, authorize("viewer", "manager", "super_admin"));
-router.get("/", async (req, res) => {
-  const [bookings, manual] = await Promise.all([Invoice.find().lean(), ManualInvoice.find().lean()]);
-  res.set("Cache-Control", "no-store").json([...bookings, ...manual].sort((a,b) => b.generatedAt - a.generatedAt));
+router.get("/", pagination, async (req, res) => {
+  const rows = await Invoice.aggregate([
+    {$unionWith:ManualInvoice.collection.name},
+    {$sort:{generatedAt:-1,_id:-1}}, {$skip:req.paging.offset}, {$limit:req.paging.size+1}
+  ]);
+  res.set("Cache-Control","no-store").json(pageRows(rows,req.paging,res));
 });
 async function priceDraft(body) {
   const snapshot = readDetails(body);

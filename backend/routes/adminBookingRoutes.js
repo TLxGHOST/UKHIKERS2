@@ -1,3 +1,4 @@
+import { pagination } from "../utils/pagination.js";
 import express from "express";
 
 import {
@@ -14,7 +15,7 @@ import { protect, authorize } from "../middleware/authMiddleware.js";
 const router = express.Router();
 
 /* READ-ONLY BOOKING ACCESS */
-router.get("/", protect, authorize("super_admin", "manager", "viewer"), getAllBookings);
+router.get("/", pagination, protect, authorize("super_admin", "manager", "viewer"), getAllBookings);
 router.post("/email-test", protect, authorize("super_admin", "manager", "viewer"), testEmailConfiguration);
 
 /* BOOKING OPERATIONS */

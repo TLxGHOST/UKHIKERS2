@@ -15,7 +15,7 @@ const AboutPage = () => {
       name: "Deepanshu Bhartwal",
       role: "Founder & CEO",
       bio: "With over 5 years of trekking experience across the state , Deepanshu founded UKHIKER with a vision to create dreams that meets the demands of serious mountaineers.",
-      imageUrl: "/assets/images/about/team1.jpg",
+      imageUrl: "/assets/images/about/team1.webp",
     },
   ];
 
@@ -84,7 +84,7 @@ const AboutPage = () => {
           <div className="grid md:grid-cols-2 gap-8 items-center">
             <div className="h-[400px] relative bg-[#121a16] rounded-xl overflow-hidden shadow-lg">
               <img
-                src="/assets/images/about/company.jpg"
+                src="/assets/images/about/company.webp"
                 alt="Mountain landscape"
                 className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
               />

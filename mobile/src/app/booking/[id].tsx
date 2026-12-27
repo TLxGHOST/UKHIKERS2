@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { getTrekById, type Trek } from '@/lib/api';
+import { getListPages, getTrekById, type Trek } from '@/lib/api';
 
 const API = (process.env.EXPO_PUBLIC_API_URL || 'https://ukhikers2.onrender.com/api').replace(/\/$/, '');
 const COLORS = { forest: '#173D2B', forestLight: '#28563D', paper: '#F7F7F1', white: '#FFFFFF', ink: '#1B2E25', muted: '#65736A', lime: '#D8E7A5', line: '#E5E9DF', error: '#9E3930' };
@@ -51,11 +51,7 @@ export default function NativeBookingScreen() {
       try {
         const [trekData, slotsResponse] = await Promise.all([
           getTrekById(id),
-          fetch(`${API}/slots/trek/${encodeURIComponent(id)}`).then(async (response) => {
-            const result = await response.json() as ApiResult<TrekSlot[]>;
-            if (!response.ok || !Array.isArray(result.data)) throw new Error(result.message || 'Unable to load trek dates.');
-            return result.data;
-          }),
+          getListPages<TrekSlot>(`/slots/trek/${encodeURIComponent(id)}`),
         ]);
         if (active) {
           setTrek(trekData);

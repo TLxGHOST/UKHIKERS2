@@ -1,3 +1,5 @@
+import { getAllPages } from "../api/getAllPages";
+import ViewportImage from "../components/ViewportImage";
 import TrekPrice from "../components/TrekPrice";
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
@@ -7,7 +9,7 @@ import Footer from "../components/Footer";
 import "../styles/trek-interactions.css";
 import api from "../api/axios";
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
 const DIFFICULTIES = ["All levels", "Easy", "Moderate", "Difficult"];
 
 const EquipmentPage = () => {
@@ -29,9 +31,7 @@ const EquipmentPage = () => {
   useEffect(() => {
     const fetchTreks = async () => {
       try {
-        const res = await fetch(`${API}/blogs`);
-        if (!res.ok) throw new Error("Could not load treks");
-        const data = await res.json();
+        const {data} = await getAllPages(`/blogs`);
         setTreks(Array.isArray(data.data) ? data.data : []);
       } catch (error) {
         console.error("Error fetching treks:", error);
@@ -174,7 +174,7 @@ const EquipmentPage = () => {
               <article key={trek._id} className="trek-card">
                 <Link to={`/blog/${trek._id}`} className="trek-card__image-link" aria-label={`View ${trek.title}`}>
                   <div className="trek-card__image-wrap">
-                    <img src={trek.imageUrl || "/assets/images/6.jpg"} alt={trek.title} loading="lazy" />
+                    <ViewportImage src={trek.imageUrl || "/assets/images/6.webp"} alt={trek.title} />
                     <span className="trek-card__number">{String(index + 1).padStart(2, "0")}</span>
                     {trek.discount ? <span className="trek-card__discount">{trek.discount}% OFF</span> : null}
                     <span className="trek-card__image-arrow"><ArrowUpRight size={20} /></span>

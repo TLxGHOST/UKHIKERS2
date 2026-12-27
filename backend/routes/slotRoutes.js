@@ -1,3 +1,4 @@
+import { pagination } from "../utils/pagination.js";
 import express from "express";
 import {
   createSlot,
@@ -9,8 +10,8 @@ import { protect, authorize } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-router.get("/", getSlots);
-router.get("/trek/:trekId", getSlotsByTrek);
+router.get("/", pagination, getSlots);
+router.get("/trek/:trekId", pagination, getSlotsByTrek);
 router.post("/", protect, authorize("super_admin", "manager"), createSlot);
 router.delete("/:id", protect, authorize("super_admin"), deleteSlot);
 

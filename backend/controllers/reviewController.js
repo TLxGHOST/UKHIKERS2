@@ -1,3 +1,4 @@
+import { pageQuery, pageRows } from "../utils/pagination.js";
 import Review from "../models/Review.js";
 import Booking from "../models/Booking.js";
 
@@ -60,22 +61,18 @@ export const getTrekReviews = async (req, res) => {
   try {
     const { trekId } = req.params;
 
-    const reviews = await Review.find({
-      trekId,
-      status: "approved"
-    }).sort({ createdAt: -1 });
-
-    // Calculate average rating
-    const avgRating = reviews.length > 0
-      ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
-      : 0;
-
+    const filter = {trekId: Review.schema.path("trekId").cast(trekId), status:"approved"};
+    const [rows, [summary]] = await Promise.all([
+      pageQuery(Review.find(filter).sort({createdAt:-1,_id:-1}),req.paging),
+      Review.aggregate([{$match:filter},{$group:{_id:null,average:{$avg:"$rating"},total:{$sum:1}}}])
+    ]);
+    const reviews = pageRows(rows,req.paging,res);
     res.json({
       success: true,
       data: {
         reviews,
-        averageRating: Number(avgRating),
-        totalReviews: reviews.length,
+        averageRating: Number((summary?.average || 0).toFixed(1)),
+        totalReviews: summary?.total || 0,
       }
     });
   } catch (err) {
@@ -89,12 +86,12 @@ export const getAllReviews = async (req, res) => {
     const { status } = req.query;
     const filter = status ? { status } : {};
 
-    const reviews = await Review.find(filter)
+    const reviews = await pageQuery(Review.find(filter)
       .populate("trekId", "title")
       .populate("bookingId", "name email") // also show customer info
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1,_id:-1 }),req.paging);
 
-    res.json({ success: true, data: reviews });
+    res.json({ success: true, data: pageRows(reviews,req.paging,res) });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

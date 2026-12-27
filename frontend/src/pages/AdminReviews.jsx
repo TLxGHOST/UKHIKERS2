@@ -1,3 +1,4 @@
+import { getAllPages } from "../api/getAllPages";
 import { useState, useEffect } from "react";
 import api from "../api/axios";
 import { Star, CheckCircle, XCircle, AlertCircle, Eye } from "lucide-react";
@@ -9,7 +10,7 @@ const AdminReviews = () => {
 
   const fetchReviews = async () => {
     try {
-      const res = await api.get("/reviews/admin/all", {
+      const res = await getAllPages("/reviews/admin/all", {
         params: { status: filter !== "all" ? filter : undefined },
       });
       setReviews(res.data.data || []);

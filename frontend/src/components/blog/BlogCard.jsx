@@ -1,3 +1,4 @@
+import ViewportImage from "../ViewportImage";
 import React from "react";
 import { Link } from "react-router-dom";
 
@@ -8,13 +9,13 @@ const BlogCard = ({ post }) => {
     <Link to={`/blog/${blogId}`} className="block group">
       <div className="bg-[#121a16] rounded-xl overflow-hidden shadow-lg h-full transition-transform duration-300 group-hover:scale-[1.02]">
         <div className="h-48 overflow-hidden relative bg-[#121a16]">
-          <img
-            src={post.imageUrl || "/assets/images/blog/hiking1.jpg"}
+          <ViewportImage
+            src={post.imageUrl || "/assets/images/blog/hiking1.webp"}
             alt={post.title}
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
             onError={(e) => {
               e.target.onerror = null;
-              e.target.src = "/assets/images/blog/hiking1.jpg";
+              e.target.src = "/assets/images/blog/hiking1.webp";
             }}
           />
 

@@ -55,7 +55,7 @@ button:active,a:active { transform: none; }
 .nature-home { min-height: 100vh; background: var(--nature-paper); color: var(--nature-ink); }
 .nature-hero { position: relative; isolation: isolate; display: flex; align-items: center; min-height: min(820px,100svh); min-height: max(720px,94svh); overflow: hidden; background: #526b55; color: white; }
 .nature-hero__photo,.nature-hero__veil { position: absolute; z-index: -1; inset: 0; }
-.nature-hero__photo { background: url('/assets/images/6.jpg') center 48%/cover; transform: scale(1.015); animation: nature-photo-arrive 1.1s ease-out both; }
+.nature-hero__photo { background: url('/assets/images/6.webp') center 48%/cover; transform: scale(1.015); animation: nature-photo-arrive 1.1s ease-out both; }
 .nature-hero__veil { background: linear-gradient(90deg,rgba(20,44,30,.82) 0%,rgba(24,50,34,.66) 37%,rgba(26,46,32,.18) 75%,rgba(22,42,28,.04) 100%),linear-gradient(0deg,rgba(15,35,23,.46),transparent 35%); }
 .nature-hero__content { width: min(100% - 64px,1320px); margin: 0 auto; padding: 150px 0 130px; color: white; animation: nature-copy-arrive .7s .1s ease-out both; }
 .nature-kicker { display: flex; align-items: center; gap: 10px; color: rgba(255,255,255,.9); font-size: 11px; font-weight: 600; letter-spacing: .11em; }
@@ -137,7 +137,6 @@ button:active,a:active { transform: none; }
 .home-featured__loading,.home-featured__empty { color: var(--nature-muted); }
 .home-featured__empty > svg { color: #6d895f; }
 .home-outro { min-height: 560px; padding: 85px max(32px,calc((100vw - 1220px)/2)); background: #244733; }
-.home-outro__image { background-image: url('/assets/images/13.jpg'); }
 .home-outro__shade { background: linear-gradient(90deg,rgba(20,45,30,.84),rgba(20,45,30,.53) 47%,rgba(20,45,30,.04)),linear-gradient(0deg,rgba(20,45,30,.26),transparent 55%); }
 .home-outro__content > span { color: #e0e8d4; }
 .home-outro__content h2 { color: white; font: 500 clamp(3.4rem,7.4vw,6.5rem)/.98 var(--nature-serif); letter-spacing: -.055em; }
@@ -168,7 +167,7 @@ button:active,a:active { transform: none; }
 .site-footer__bottom a { display: inline-flex; align-items: center; gap: 3px; color: rgba(255,255,255,.78); }
 
 /* Trek discovery page */
-.trek-hero { min-height: 510px; padding: 150px 32px 70px; background: linear-gradient(90deg,rgba(24,55,40,.86),rgba(24,55,40,.28)),url('/assets/images/8.jpg') center 45%/cover; color: white; }
+.trek-hero { min-height: 510px; padding: 150px 32px 70px; background: linear-gradient(90deg,rgba(24,55,40,.86),rgba(24,55,40,.28)),url('/assets/images/8.webp') center 45%/cover; color: white; }
 .trek-hero h1 { color: white; font: 500 clamp(3.5rem,7vw,6.5rem)/1.02 var(--nature-serif); letter-spacing: -.045em; }
 .trek-hero p,.trek-hero__index { color: rgba(255,255,255,.85); }
 .trek-listing { color: var(--nature-ink); }
@@ -311,7 +310,7 @@ button:active,a:active { transform: none; }
 
 /* Ensure the trek-page hero uses the same softer landscape treatment */
 .trek-hero { position: relative; isolation: isolate; background: #4c6851; }
-.trek-hero__image { background-image: url('/assets/images/8.jpg') !important; background-position: center 45%; filter: saturate(.9); }
+.trek-hero__image { background-image: url('/assets/images/8.webp') !important; background-position: center 45%; filter: saturate(.9); }
 .trek-hero__shade { background: linear-gradient(90deg,rgba(24,55,40,.78),rgba(24,55,40,.24) 75%),linear-gradient(0deg,rgba(24,55,40,.35),transparent 50%); }
 .trek-hero__eyebrow,.trek-hero__meta { color: rgba(255,255,255,.88); }
 .trek-hero__eyebrow svg,.trek-hero__meta svg { color: #e1e9d7; }
@@ -378,7 +377,7 @@ button:active,a:active { transform: none; }
 @keyframes nature-scroll-nudge { 0%,100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
 @keyframes nature-leaf-breathe { 0%,100% { transform: rotate(0) scale(1); } 50% { transform: rotate(4deg) scale(1.04); } }
 @keyframes nature-landscape-pan { from { background-position: 48% 48%; } to { background-position: 53% 52%; } }
-@keyframes nature-outro-pan { from { background-position: 48% 48%; } to { background-position: 53% 52%; } }
+@keyframes nature-outro-pan { from { object-position: 48% 48%; } to { object-position: 53% 52%; } }
 @media (prefers-reduced-motion: reduce) {
   .nature-hero__photo,.nature-hero__content > .nature-kicker,.nature-hero__content h1,.nature-hero__content h1 em,.nature-hero__intro,.nature-hero__actions,.nature-hero__caption-line,.nature-hero__scroll svg,.nature-hero__badge svg,.nature-story__visual,.nature-story__copy > *, .home-outro__image { animation: none !important; }
   .nature-story__visual,.nature-story__visual img { clip-path: none !important; transform: none !important; }

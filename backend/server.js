@@ -1,3 +1,5 @@
+import compression from "compression";
+import { enableQueryCounting, logRequestQueries } from "./middleware/queryLog.js";
 import express from "express";
 import dotenv from "dotenv";
 
@@ -20,6 +22,9 @@ dotenv.config();
 
 const app = express();
 
+enableQueryCounting();
+app.use(logRequestQueries);
+app.use(compression({threshold:1024}));
 app.use(frontendCors(process.env.FRONTEND_URL));
 app.use(express.json());
 

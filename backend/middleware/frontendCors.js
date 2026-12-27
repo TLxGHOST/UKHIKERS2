@@ -10,7 +10,7 @@ export function frontendCors(frontendUrl = "") {
     allowed.add(url.origin);
   }
 
-  const allowRequest = cors({ origin: true, credentials: true });
+  const allowRequest = cors({ origin: true, credentials: true, exposedHeaders:["X-Page","X-Page-Size","X-Has-More","X-Catalog-Cache"] });
   return (req, res, next) => {
     const origin = req.get("Origin");
     res.vary("Origin");
