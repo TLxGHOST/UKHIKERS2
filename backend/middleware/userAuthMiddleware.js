@@ -10,12 +10,12 @@ export const protectUser = async (req, res, next) => {
   try {
     const token = authHeader.slice(7);
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    if (decoded?.type !== "customer" || !decoded?.id) {
+    if (decoded?.type !== "customer" || decoded.verified !== true || !decoded?.id) {
       return res.status(401).json({ success: false, message: "Invalid customer token." });
     }
 
-    const user = await User.findById(decoded.id).select("_id name email wishlist preferences isActive");
-    if (!user || !user.isActive) {
+    const user = await User.findById(decoded.id).select("_id name email wishlist preferences isActive emailVerifiedAt");
+    if (!user || !user.isActive || !user.emailVerifiedAt) {
       return res.status(401).json({ success: false, message: "Customer account is inactive or unavailable." });
     }
 

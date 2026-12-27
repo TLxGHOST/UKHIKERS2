@@ -1,3 +1,4 @@
+import { requestEmailCode, confirmEmailCode } from "../utils/customerVerification.js";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import User from "../models/User.js";
@@ -12,13 +13,13 @@ const safeUser = (user) => ({
 });
 
 const issueToken = (user) => jwt.sign(
-  { id: user._id.toString(), type: "customer" },
+  { id: user._id.toString(), type: "customer", verified: true },
   process.env.JWT_SECRET,
   { expiresIn: "7d" },
 );
 
 const validEmail = (email) =>
-  typeof email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  typeof email === "string" && email.length <= 254 && /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email.trim());
 
 export const registerUser = async (req, res) => {
   try {
@@ -34,11 +35,7 @@ export const registerUser = async (req, res) => {
     }
 
     const user = await User.create({ name: name.trim(), email: normalizedEmail, password });
-    return res.status(201).json({
-      success: true,
-      token: issueToken(user),
-      user: safeUser(user),
-    });
+    return await requestEmailCode(user, res);
   } catch (error) {
     if (error?.code === 11000) {
       return res.status(409).json({ success: false, message: "An account with this email already exists. Please sign in." });
@@ -56,10 +53,26 @@ export const loginUser = async (req, res) => {
     }
 
     const user = await User.findOne({ email: email.trim().toLowerCase(), isActive: true }).select("+password");
+    const recentFailure = user?.lastLoginFailure && Date.now() - user.lastLoginFailure.getTime() < 15 * 60000;
+    if (recentFailure && user.loginFailures >= 10) {
+      return res.status(429).json({message:"Too many failed sign-ins. Try again in 15 minutes."});
+    }
     if (!user || !user.password || !(await user.comparePassword(password))) {
+      if (user) await User.updateOne({_id:user._id}, [{
+        $set:{lastLoginFailure:"$$NOW",loginFailures:{$cond:[
+          {$gt:["$lastLoginFailure", new Date(Date.now()-15*60000)]},
+          {$add:[{$ifNull:["$loginFailures",0]},1]},1
+        ]}}
+      }], {updatePipeline:true});
       return res.status(401).json({ success: false, message: "Invalid email or password." });
     }
 
+    if (user.loginFailures) await User.updateOne({_id:user._id},{$unset:{lastLoginFailure:1,loginFailures:1}});
+    if (!user.emailVerifiedAt) {
+      if (req.body.code === undefined) return await requestEmailCode(user, res);
+      if (typeof req.body.code !== "string" || !/^\d{6}$/.test(req.body.code) || !await confirmEmailCode(user,req.body.code))
+        return res.status(401).json({verificationRequired:true,message:"Invalid or expired code. Request a new one after one minute."});
+    }
     return res.json({ success: true, token: issueToken(user), user: safeUser(user) });
   } catch (error) {
     console.error("Customer login failed:", error);

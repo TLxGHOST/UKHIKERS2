@@ -56,15 +56,21 @@ export default function AdminInvoices() {
       <h3 className="font-bold">{i.customer.name} · {i.trek.name}</h3>
       <p>{i.invoiceNumber} · {i.bookingId ? "Booking" : "Manual"} · Total ₹{i.amounts.totalAmount} · Paid ₹{i.amounts.amountPaidAtGeneration}</p>
       <div className="flex flex-wrap gap-4"><button disabled={busy} onClick={()=>action(()=>downloadInvoice("/admin/invoices/"+i._id+"/pdf",i.invoiceNumber),"PDF downloaded. Open it to print or share.")}>Download PDF</button>
-      {canIssue && <button disabled={busy} onClick={()=>action(()=>api.post("/admin/invoices/"+i._id+"/email"),"Invoice submitted for email delivery.")}>Email PDF</button>}
+      {canIssue && <button disabled={busy} onClick={()=>action(async ()=>{await api.post("/admin/invoices/"+i._id+"/email"); await load();},"Invoice submitted for email delivery.")}>{i.emailedAt ? "Resend invoice" : "Send invoice by email"}</button>}
       {i.customer.phone && <a target="_blank" rel="noreferrer" href={"https://wa.me/"+i.customer.phone.replace(/\D/g,"").replace(/^(\d{10})$/,"91$1")+"?text="+encodeURIComponent("Your UK Hikers invoice "+i.invoiceNumber)}>Open WhatsApp</a>}</div>
     </article>)}
     <h2 className="text-lg font-bold">Bookings awaiting invoice</h2>
     {!pending.length && <p>No matching bookings.</p>}
     {pending.map(b=><article key={b._id} className="rounded-xl border bg-white p-4">
       <h3 className="font-bold">{b.name} · {b.trekId?.title}</h3><p>{b._id} · ₹{b.totalAmount}</p>
-      {b.bookingStatus!=="approved" ? <p>Booking status: {b.bookingStatus}</p> : !b.approvalEmailSentAt ? <p>Send the approval confirmation from Bookings first.</p> :
+      {b.bookingStatus!=="approved" ? <p>Booking status: {b.bookingStatus}</p> : !b.approvalEmailSentAt && b.paymentStatus !== "paid" ? <p>Send the approval confirmation from Bookings first.</p> :
        canIssue && <button className="text-green-800 underline" disabled={!!draft || busy} onClick={()=>{setDraft(b);window.scrollTo(0,0);}}>Prepare invoice</button>}
+      {b.bookingStatus === "approved" && b.paymentStatus === "paid" && canIssue &&
+        <button className="ml-4 underline" disabled={busy} onClick={()=>action(async ()=>{
+          const {data} = await api.post("/admin/bookings/"+b._id+"/invoice");
+          try { await api.post("/admin/invoices/"+data.invoice._id+"/email"); }
+          finally { await load(); }
+        },"Invoice submitted for email delivery.")}>Issue and email invoice</button>}
     </article>)}</>}
   </section>;
 }

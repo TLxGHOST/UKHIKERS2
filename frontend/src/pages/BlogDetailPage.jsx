@@ -248,8 +248,8 @@ const BlogDetailPage = () => {
             setBookingMode("paid");
             setBookingRequestId(verifyData.booking?._id || "");
             setPaymentId(response.razorpay_payment_id || "");
-            setBookingEmailSent(false);
-            setBookingEmailWarning("");
+            setBookingEmailSent(verifyData.invoiceEmail === "sent");
+            setBookingEmailWarning(verifyData.invoiceEmail !== "sent" ? "Invoice delivery is pending. Please keep your booking ID." : "");
             setBookingComplete(true);
             setShowBooking(false);
             setProcessing(false);
@@ -689,6 +689,7 @@ const BlogDetailPage = () => {
                 ? "Your full payment was verified and your booking has been confirmed."
                 : "Your interest has been sent to our team. No payment was taken and seats are not reserved."}
             </p>
+            {bookingMode === "paid" && <p role="status">{bookingEmailSent ? "Your PDF invoice was emailed to you." : bookingEmailWarning}</p>}
             {bookingMode === "lead" && (bookingEmailWarning ? (
               <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4">{bookingEmailWarning}</p>
             ) : bookingEmailSent ? (

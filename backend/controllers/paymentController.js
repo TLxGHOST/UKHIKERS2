@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import crypto from "crypto";
+import { deliverPaidInvoice } from "../utils/paidInvoice.js";
 import Booking from "../models/Booking.js";
 import TrekSlot from "../models/TrekSlot.js";
 import Payment from "../models/Payment.js";
@@ -72,7 +73,7 @@ export const addPayment = async (req, res) => {
             amountRemaining: { $cond: [{ $lte: ["$amountRemaining", 0.000001] }, 0, "$amountRemaining"] },
           } },
         ],
-        { new: true, session }
+        { new: true, session, updatePipeline: true }
       );
       if (!update) {
         failure = { status: 409, message: "Booking balance changed; refresh and try again." };
@@ -113,7 +114,8 @@ export const getAllPayments = async (req, res) => {
 /* Creates checkout only for an already-approved booking. The client never supplies customer or trek pricing. */
 export const createRazorpayOrder = async (req, res) => {
   try {
-    const { bookingId, slotId, name, email, phone, persons, currency = "INR" } = req.body || {};
+    const email = req.customer?.email;
+    const { bookingId, slotId, name, phone, persons, currency = "INR" } = req.body || {};
     if (currency !== "INR") return res.status(400).json({ success: false, message: "Only INR checkout is supported" });
     if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
       return res.status(503).json({ success: false, message: "Online payment is not configured. Please contact support." });
@@ -200,8 +202,8 @@ export const verifyRazorpayPayment = async (req, res) => {
       if (checkout.paymentId && checkout.paymentId !== paymentId) {
         return res.status(409).json({ success: false, message: "This order was already completed with a different payment ID." });
       }
-      const booking = await Booking.findById(checkout.bookingId);
-      if (booking) return res.json({ success: true, booking, alreadyProcessed: true });
+      const booking = await Booking.findById(checkout.bookingId).populate("trekId").populate("slotId");
+      if (booking) return res.json({ success: true, booking, invoiceEmail:await deliverPaidInvoice(booking), alreadyProcessed: true });
     }
 
     const [gatewayOrder, gatewayPayment] = await Promise.all([
@@ -313,7 +315,7 @@ export const verifyRazorpayPayment = async (req, res) => {
               amountRemaining: { $cond: [{ $lte: ["$amountRemaining", 0.000001] }, 0, "$amountRemaining"] },
             } },
           ],
-          { new: true, session }
+          { new: true, session, updatePipeline: true }
         );
         if (!updatedBooking) {
           failure = { status: 409, message: "Booking balance changed during payment processing. Contact support with your payment ID." };
@@ -354,7 +356,7 @@ export const verifyRazorpayPayment = async (req, res) => {
     const booking = await Booking.findById(finalBookingId).populate("trekId").populate("slotId");
     if (!booking) return res.status(500).json({ success: false, message: "Payment was recorded but booking details could not be loaded. Contact support." });
     if (!alreadyProcessed) await sendPaymentReceipt(booking._id);
-    return res.json({ success: true, message: alreadyProcessed ? "Payment was already processed" : "Payment verified and existing booking updated", booking, alreadyProcessed });
+    return res.json({ success: true, message: alreadyProcessed ? "Payment was already processed" : "Payment verified and existing booking updated", booking, invoiceEmail:await deliverPaidInvoice(booking), alreadyProcessed });
   } catch (error) {
     console.error("Razorpay verification failed:", error);
     return res.status(502).json({ success: false, message: "Unable to verify payment right now. If money was deducted, keep your payment ID and contact support before retrying." });

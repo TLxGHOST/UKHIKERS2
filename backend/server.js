@@ -3,6 +3,7 @@ import dotenv from "dotenv";
 
 import { frontendCors } from "./middleware/frontendCors.js";
 
+import { startCatalogCache } from "./config/catalogCache.js";
 import connectDB from "./config/db.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
 
@@ -24,6 +25,7 @@ app.use(express.json());
 
 /* DB */
 connectDB();
+startCatalogCache();
 
 /* ROUTES */
 app.use("/api/blogs", blogRoutes);

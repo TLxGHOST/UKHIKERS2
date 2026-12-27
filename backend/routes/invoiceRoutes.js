@@ -6,7 +6,7 @@ import Invoice, { ManualInvoice } from "../models/Invoice.js";
 import { protect, authorize } from "../middleware/authMiddleware.js";
 import { readDetails } from "../utils/invoiceDetails.js";
 import { invoicePdf } from "../utils/invoicePdf.js";
-import transporter from "../config/email.js";
+import { emailInvoice } from "../utils/paidInvoice.js";
 
 const router = express.Router();
 const staff = authorize("manager", "super_admin");
@@ -107,9 +107,9 @@ export async function downloadInvoice(req, res) {
 router.get("/:id/pdf", loadInvoice, downloadInvoice);
 router.post("/:id/email", staff, loadInvoice, async (req, res) => {
   const invoice = req.invoice;
-  await transporter.sendMail({ from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
-    to: { name: invoice.customer.name, address: invoice.customer.email }, subject: "UK Hikers invoice " + invoice.invoiceNumber,
-    text: "Please find your UK Hikers invoice attached.", attachments: [{ filename: invoice.invoiceNumber + ".pdf", content: await invoicePdf(invoice) }] });
+  await emailInvoice(invoice);
+  const model = invoice.bookingId ? Invoice : ManualInvoice;
+  await model.updateOne({_id:invoice._id},{$set:{emailedAt:new Date()}});
   res.json({ message: "Invoice submitted for email delivery." });
 });
 export default router;
