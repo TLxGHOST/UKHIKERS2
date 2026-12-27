@@ -1,3 +1,4 @@
+import { photoUrl } from "../utils/photoUrl";
 import TrekPrice from "../components/TrekPrice";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Clock3, Mountain } from "lucide-react";
@@ -19,7 +20,7 @@ export default function FeaturedTreks() {
     let active = true;
     const loadTreks = async () => {
       try {
-        const response = await fetch(`${API}/blogs`);
+        const response = await fetch(`${API}/blogs?limit=6`);
         if (!response.ok) throw new Error("Unable to load featured treks");
         const result = await response.json();
         if (active) setTreks(Array.isArray(result.data) ? result.data.slice(0, 6) : []);
@@ -85,7 +86,7 @@ export default function FeaturedTreks() {
             {treks.map((trek, index) => (
               <article className="home-trek-card" key={trek._id}>
                 <Link to={`/blog/${trek._id}`} className="home-trek-card__image" aria-label={`Explore ${trek.title}`}>
-                  <img src={trek.imageUrl || "/assets/images/6.jpg"} alt={trek.title || "Mountain trek"} loading="lazy" />
+                  <img src={photoUrl(trek.imageUrl) || "/assets/images/6.webp"} alt={trek.title || "Mountain trek"} loading="lazy" />
                   <span className="home-trek-card__index">FIELD NOTE / {String(index + 1).padStart(2, "0")}</span>
                   <span className="home-trek-card__arrow"><ArrowUpRight size={20} /></span>
                 </Link>
@@ -114,7 +115,7 @@ export default function FeaturedTreks() {
       </section>
 
       <section ref={outroRef} className={`home-outro ${outroVisible ? "is-in-view" : ""}`}>
-        <div className="home-outro__image" aria-hidden="true" />
+        <img className="home-outro__image" src="/assets/images/blog/chopta.webp" alt="" loading="lazy" />
         <div className="home-outro__shade" aria-hidden="true" />
         <div className="home-outro__content">
           <span>LESS SCROLLING. MORE SUMMITING.</span>

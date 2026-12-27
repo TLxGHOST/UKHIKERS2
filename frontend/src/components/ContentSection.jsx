@@ -1,3 +1,4 @@
+import { photoUrl } from "../utils/photoUrl";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Leaf } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -19,8 +20,8 @@ const ContentSection = ({ number, title, text, imagePosition, tag, imageUrl }) =
     return () => observer.disconnect();
   }, []);
 
-  const fallbackImages = { "01": "/assets/images/hiking-gear.jpg", "02": "/assets/images/8.jpg", "03": "/assets/images/5.jpg" };
-  const imageSrc = imageUrl || fallbackImages[number] || "/assets/images/13.jpg";
+  const fallbackImages = { "01": "/assets/images/hiking-gear.webp", "02": "/assets/images/8.webp", "03": "/assets/images/5.webp" };
+  const imageSrc = photoUrl(imageUrl) || fallbackImages[number] || "/assets/images/5.webp";
 
   return (
     <article ref={sectionRef} className={`nature-story ${imagePosition === "left" ? "nature-story--image-left" : ""} ${isVisible ? "nature-story--visible" : ""}`}>

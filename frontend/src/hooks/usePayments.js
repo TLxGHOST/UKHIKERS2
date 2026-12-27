@@ -1,3 +1,4 @@
+import { getAllPages } from "../api/getAllPages";
 import { useEffect, useState } from "react";
 import api from "../api/axios";
 
@@ -6,7 +7,7 @@ const usePayments = () => {
 
   const fetchPayments = async () => {
     try {
-      const res = await api.get("/payments");
+      const res = await getAllPages("/payments");
       setPayments(res.data);
     } catch (err) {
       console.error(err);

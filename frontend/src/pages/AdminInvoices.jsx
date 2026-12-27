@@ -1,3 +1,4 @@
+import { getAllPages } from "../api/getAllPages";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import InvoiceEditor from "../components/InvoiceEditor";
@@ -18,7 +19,7 @@ export default function AdminInvoices() {
   async function load() {
     setLoading(true);
     try {
-      const [list,history,session] = await Promise.all([api.get("/admin/bookings"),api.get("/admin/invoices"),api.get("/admin/me")]);
+      const [list,history,session] = await Promise.all([getAllPages("/admin/bookings"),getAllPages("/admin/invoices"),api.get("/admin/me")]);
       setBookings(list.data.data); setInvoices(history.data); setRole(session.data.admin.role);
     } catch { setMessage("Unable to load invoices. Refresh to try again."); }
     finally { setLoading(false); }

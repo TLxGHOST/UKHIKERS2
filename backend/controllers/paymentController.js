@@ -1,3 +1,4 @@
+import { pageQuery, pageRows } from "../utils/pagination.js";
 import mongoose from "mongoose";
 import crypto from "crypto";
 import { deliverPaidInvoice } from "../utils/paidInvoice.js";
@@ -104,7 +105,7 @@ export const addPayment = async (req, res) => {
 
 export const getAllPayments = async (req, res) => {
   try {
-    return res.json(await Payment.find().populate("bookingId").sort({ createdAt: -1 }));
+    return res.json(pageRows(await pageQuery(Payment.find().populate("bookingId").sort({ createdAt:-1,_id:-1 }),req.paging),req.paging,res));
   } catch (error) {
     console.error("Fetch payments error:", error);
     return res.status(500).json({ success: false, message: "Failed to fetch payments" });

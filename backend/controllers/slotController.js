@@ -1,3 +1,4 @@
+import { pageQuery, pageRows } from "../utils/pagination.js";
 import TrekSlot from "../models/TrekSlot.js";
 
 /* CREATE SLOT */
@@ -26,11 +27,11 @@ export const createSlot = async (req, res) => {
 /* GET ALL SLOTS */
 export const getSlots = async (req, res) => {
   try {
-    const slots = await TrekSlot.find().populate("trekId", "title");
+    const slots = await pageQuery((req.query.trekRefs === "id" ? TrekSlot.find() : TrekSlot.find().populate("trekId", "title")).sort({date:1,_id:1}),req.paging);
 
     res.json({
       success: true,
-      data: slots
+      data: pageRows(slots,req.paging,res)
     });
   } catch (err) {
     res.status(500).json({
@@ -45,11 +46,11 @@ export const getSlotsByTrek = async (req, res) => {
   try {
     const { trekId } = req.params;
 
-    const slots = await TrekSlot.find({ trekId });
+    const slots = await pageQuery(TrekSlot.find({ trekId }).sort({date:1,_id:1}),req.paging);
 
     res.json({
       success: true,
-      data: slots
+      data: pageRows(slots,req.paging,res)
     });
   } catch (err) {
     res.status(500).json({

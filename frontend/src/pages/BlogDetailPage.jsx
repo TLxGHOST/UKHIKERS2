@@ -1,3 +1,6 @@
+import { getAllPages } from "../api/getAllPages";
+import { photoUrl } from "../utils/photoUrl";
+import ViewportImage from "../components/ViewportImage";
 import TrekPrice from "../components/TrekPrice";
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
@@ -56,8 +59,7 @@ const BlogDetailPage = () => {
   useEffect(() => {
     const fetchReviews = async () => {
       try {
-        const res = await fetch(`${API}/reviews/trek/${id}`);
-        const data = await res.json();
+        const {data} = await getAllPages(`/reviews/trek/${id}`);
         if (data.success) setTrekReviews(data.data);
       } catch (err) {
         console.error("Failed to fetch reviews");
@@ -155,8 +157,7 @@ const BlogDetailPage = () => {
   useEffect(() => {
     const fetchSlots = async () => {
       try {
-        const res = await fetch(`${API}/slots/trek/${id}`);
-        const data = await res.json();
+        const {data} = await getAllPages(`/slots/trek/${id}`);
         setSlots(data.data || []);
       } catch (err) {
         console.error("Slot fetch failed", err);
@@ -304,12 +305,12 @@ const BlogDetailPage = () => {
         {/* Hero Image */}
         <div className="h-[40vh] md:h-[60vh] overflow-hidden">
           <img
-            src={blogPost.imageUrl}
+            src={photoUrl(blogPost.imageUrl)}
             alt={blogPost.title}
             className="w-full h-full object-cover"
             onError={(e) => {
               e.target.onerror = null;
-              e.target.src = "/assets/images/blog/hiking1.jpg";
+              e.target.src = "/assets/images/blog/hiking1.webp";
             }}
           />
         </div>
@@ -351,7 +352,7 @@ const BlogDetailPage = () => {
               if (block.type === "image") {
                 return (
                   <figure key={index} className="my-8">
-                    <img
+                    <ViewportImage
                       src={block.src}
                       alt={block.alt || ""}
                       className="w-full rounded-xl"
@@ -415,6 +416,7 @@ const BlogDetailPage = () => {
                         {review.images.map((img, i) => (
                           <img
                             key={i}
+                            loading="lazy"
                             src={img}
                             alt=""
                             className="w-20 h-20 object-cover rounded"

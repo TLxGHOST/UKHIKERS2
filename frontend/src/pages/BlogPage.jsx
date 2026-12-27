@@ -6,6 +6,9 @@ import BlogCard from "../components/blog/BlogCard";
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 const BlogPage = () => {
+  const [page,setPage] = useState(1);
+  const [more,setMore] = useState(false);
+  const [error,setError] = useState("");
   const [blogs, setBlogs] = useState([]);
   const [isScrolled, setIsScrolled] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -21,21 +24,26 @@ const BlogPage = () => {
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true); setError("");
     const fetchBlogs = async () => {
       try {
-        const res = await fetch(`${API}/blogs`);
+        const res = await fetch(`${API}/blogs?page=${page}&limit=12`,{signal:controller.signal});
+        if (!res.ok) throw Error("Could not load the blog page.");
+        setMore(res.headers.get("X-Has-More") === "true");
         const data = await res.json();
 
         setBlogs(data.data || []);
       } catch (err) {
-        console.error("Error fetching blogs:", err);
+        if (!controller.signal.aborted) setError(err.message || "Could not load this page.");
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
     fetchBlogs();
-  }, []);
+    return ()=>controller.abort();
+  }, [page]);
 
   if (loading) {
     return (
@@ -61,6 +69,11 @@ const BlogPage = () => {
         ))}
       </div>
 
+      {error && <p role="alert">{error}</p>}
+      <nav aria-label="Blog pages" className="flex justify-center gap-4 pb-8">
+        <button disabled={page===1} onClick={()=>setPage(page-1)}>Previous</button>
+        <span>Page {page}</span><button disabled={!more} onClick={()=>setPage(page+1)}>Next</button>
+      </nav>
       <Footer />
     </div>
   );

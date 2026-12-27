@@ -1,3 +1,4 @@
+import { getAllPages } from "../api/getAllPages";
 import api from "../api/axios";
 import { useEffect, useState } from "react";
 
@@ -38,7 +39,7 @@ export default function InvoiceEditor({ booking, onIssue, onClose, busy }) {
   const [catalogError,setCatalogError] = useState(false);
   useEffect(()=>{
     if (booking) return;
-    api.get("/blogs").then(({data})=>setCatalog(data.data.filter(trek=>trek.pricing?.unitPrice > 0)))
+    getAllPages("/blogs").then(({data})=>setCatalog(data.data.filter(trek=>trek.pricing?.unitPrice > 0)))
       .catch(()=>setCatalogError(true));
   },[booking]);
   const [preview,setPreview] = useState("");

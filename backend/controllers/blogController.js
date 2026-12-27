@@ -1,3 +1,4 @@
+import { pageQuery, pageRows } from "../utils/pagination.js";
 import { readCatalog, invalidateCatalog } from "../config/catalogCache.js";
 import mongoose from "mongoose";
 import Blog from "../models/Blog.js";
@@ -5,12 +6,12 @@ import Blog from "../models/Blog.js";
 /* GET ALL BLOGS */
 export const getBlogs = async (req, res) => {
   try {
-    const { value: blogs, status } = await readCatalog("list", () => Blog.find());
+    const { value: blogs, status } = await readCatalog(`list:${req.paging.page}:${req.paging.size}`, () => pageQuery(Blog.find().sort({_id:1}),req.paging));
     res.set("X-Catalog-Cache", status);
 
     res.json({
       success: true,
-      data: blogs
+      data: pageRows(blogs,req.paging,res)
     });
   } catch (error) {
     res.status(500).json({

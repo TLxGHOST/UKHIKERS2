@@ -1,3 +1,5 @@
+import { pageQuery, pageRows } from "../utils/pagination.js";
+import { pagination } from "../utils/pagination.js";
 import express from "express";
 import {
   registerUser,
@@ -19,11 +21,12 @@ const router = express.Router();
 
 router.post("/register", registerUser);
 router.post("/login", loginUser);
-router.get("/me/bookings", protectUser, async (req, res) => {
+router.get("/me/bookings", pagination, protectUser, async (req, res) => {
   try {
-    const bookings = await Booking.find({ customerId: req.customer._id })
+    const rows = await pageQuery(Booking.find({ customerId: req.customer._id })
       .select("trekId slotId persons bookingStatus paymentStatus totalAmount amountPaid amountRemaining")
-      .populate("trekId", "title").populate("slotId", "date").sort({ createdAt: -1 }).lean();
+      .populate("trekId", "title").populate("slotId", "date").sort({ createdAt: -1,_id:-1 }).lean(),req.paging);
+    const bookings = pageRows(rows,req.paging,res);
     const invoices = await Invoice.find({ bookingId: { $in: bookings.map(booking => booking._id) } })
       .select("invoiceNumber trek amounts generatedAt").lean();
     res.set("Cache-Control", "no-store").json({ bookings, invoices });

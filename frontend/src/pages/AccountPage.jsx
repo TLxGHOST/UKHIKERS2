@@ -1,3 +1,4 @@
+import ViewportImage from "../components/ViewportImage";
 import TrekPrice from "../components/TrekPrice";
 import AccountBookings from "../components/AccountBookings";
 import { useCallback, useEffect, useState } from "react";
@@ -92,8 +93,8 @@ export default function AccountPage() {
           {!user?.wishlist?.length ? <div className="account-empty"><Heart size={27} /><h3>Your next favourite trek starts here.</h3><p>Save treks from the Explore page and they’ll show up here.</p><Link to="/equipment" className="account-inline-link">Explore treks <ArrowRight size={15} /></Link></div> :
             <div className="account-wishlist">{user.wishlist.map((trek) => {
               if (!trek || typeof trek !== "object" || !trek._id) return null;
-              const image = trek.imageUrl?.startsWith("http") ? trek.imageUrl : trek.imageUrl ? `${(import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/api\/?$/, "")}/${trek.imageUrl.replace(/^\//, "")}` : "";
-              return <article className="account-trek" key={trek._id}>{image ? <img src={image} alt="" /> : <div className="account-trek__placeholder"><Mountain /></div>}<div className="account-trek__info"><h3>{trek.title}</h3><p>{[trek.location, trek.duration, trek.difficulty].filter(Boolean).join(" · ")}</p>{typeof trek.price === "number" && <strong><TrekPrice trek={trek}/></strong>}</div><button aria-label={`Remove ${trek.title} from wishlist`} onClick={() => removeTrek(trek._id)}><Trash2 size={17} /></button></article>;
+              const image = (trek.imageUrl?.startsWith("http") || trek.imageUrl?.startsWith("/assets/images/")) ? trek.imageUrl : trek.imageUrl ? `${(import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/api\/?$/, "")}/${trek.imageUrl.replace(/^\//, "")}` : "";
+              return <article className="account-trek" key={trek._id}>{image ? <ViewportImage src={image} alt="" /> : <div className="account-trek__placeholder"><Mountain /></div>}<div className="account-trek__info"><h3>{trek.title}</h3><p>{[trek.location, trek.duration, trek.difficulty].filter(Boolean).join(" · ")}</p>{typeof trek.price === "number" && <strong><TrekPrice trek={trek}/></strong>}</div><button aria-label={`Remove ${trek.title} from wishlist`} onClick={() => removeTrek(trek._id)}><Trash2 size={17} /></button></article>;
             })}</div>}
         </section>
         <section className="account-section" id="preferences">

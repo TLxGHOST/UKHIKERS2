@@ -1,3 +1,4 @@
+import { pageQuery, pageRows } from "../utils/pagination.js";
 import mongoose from "mongoose";
 import Booking from "../models/Booking.js";
 import TrekSlot from "../models/TrekSlot.js";
@@ -9,11 +10,11 @@ const validId = (value) => typeof value === "string" && /^[a-f\d]{24}$/i.test(va
 
 export const getAllBookings = async (req, res) => {
   try {
-    const bookings = await Booking.find()
+    const bookings = await pageQuery(Booking.find()
       .populate("trekId", "title duration")
       .populate("slotId", "date totalSeats bookedSeats")
-      .sort({ createdAt: -1 });
-    return res.json({ success: true, data: bookings });
+      .sort({ createdAt: -1, _id:-1 }),req.paging);
+    return res.json({ success: true, data: pageRows(bookings,req.paging,res) });
   } catch (error) {
     console.error("Fetch bookings failed:", error);
     return res.status(500).json({ success: false, message: "Failed to fetch bookings" });

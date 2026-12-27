@@ -1,3 +1,4 @@
+import { getAllPages } from "../api/getAllPages";
 import { useEffect, useState } from "react";
 import api from "../api/axios";
 
@@ -7,7 +8,7 @@ const useBookings = () => {
 
   const fetchBookings = async () => {
     try {
-      const res = await api.get("/admin/bookings");
+      const res = await getAllPages("/admin/bookings");
       setBookings(res.data.data || []);
     } catch (err) {
       console.error("Failed to fetch bookings:", err);

@@ -9,11 +9,14 @@ export default function AccountBookings({ signOut }) {
   const [downloadError, setDownloadError] = useState("");
   const [history, setHistory] = useState(null);
   const [error, setError] = useState(false);
+  const [page,setPage] = useState(1);
+  const [more,setMore] = useState(false);
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    api.get("/users/me/bookings", { signal: controller.signal })
-      .then(({ data }) => {
+    api.get("/users/me/bookings", { signal: controller.signal, params:{page,limit:10} })
+      .then(({ data,headers }) => {
+        setMore(headers["x-has-more"] === "true");
         setError(false);
         setHistory(data);
         const anchor = window.location.hash.slice(1);
@@ -27,7 +30,7 @@ export default function AccountBookings({ signOut }) {
         else setError(true);
       });
     return () => controller.abort();
-  }, [revision, signOut]);
+  }, [page, revision, signOut]);
 
   return <>
     <section className="account-section" id="bookings">
@@ -43,6 +46,7 @@ export default function AccountBookings({ signOut }) {
         <p>Booking <strong>{booking.bookingStatus}</strong> · Payment <strong>{booking.paymentStatus}</strong></p>
         <p>Total {money.format(booking.totalAmount)} · Paid {money.format(booking.amountPaid)} · Due {money.format(booking.amountRemaining)}</p>
       </article>)}
+      {(page>1 || more) && <nav aria-label="Booking history pages"><button disabled={page===1} onClick={()=>setPage(page-1)}>Previous</button> · Page {page} · <button disabled={!more} onClick={()=>setPage(page+1)}>Next</button></nav>}
       <Link className="account-inline-link" to="/track-booking">Track an older or guest booking</Link>
     </section>
     <section className="account-section" id="invoices">

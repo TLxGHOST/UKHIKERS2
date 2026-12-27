@@ -6,12 +6,13 @@ const TeamMember = ({ member }) => {
     <div className="bg-[#121a16] rounded-xl overflow-hidden shadow-lg transition-transform duration-300 hover:scale-[1.02]">
       <div className="h-64 overflow-hidden relative bg-[#121a16]">
         <img
+          loading="lazy"
           src={member.imageUrl}
           alt={member.name}
           className="w-full h-full object-cover transition-transform duration-500 hover:scale-110"
           onError={(e) => {
             e.target.onerror = null;
-            e.target.src = '/assets/images/about/team1.jpg';
+            e.target.src = '/assets/images/about/team1.webp';
           }}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0b100e] to-transparent"></div>

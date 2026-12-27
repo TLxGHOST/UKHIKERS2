@@ -279,7 +279,7 @@
 }
 .home-outro__image,.home-outro__shade { position: absolute; z-index: -1; inset: 0; }
 .home-outro__image {
-  background: url('/assets/images/13.jpg') center 48% / cover;
+  width: 100%; height: 100%; object-fit: cover; object-position: center 48%;
   transform: scale(1.02);
   transition: transform 1.4s cubic-bezier(.2,.7,.2,1);
 }
@@ -343,7 +343,7 @@
   .home-trek-card__image { height: 270px; }
   .home-featured__foot { align-items: flex-start; flex-direction: column; }
   .home-outro { min-height: 550px; padding: 75px 20px; align-items: flex-end; }
-  .home-outro__image { background-position: 60% center; }
+  .home-outro__image { object-position: 60% center; }
   .home-outro__shade { background: linear-gradient(0deg,rgba(5,10,7,.94),rgba(5,10,7,.6) 60%,rgba(5,10,7,.16)); }
   .home-outro__content h2 { font-size: clamp(3.8rem,16vw,6rem); }
   .home-outro__coordinates { right: 20px; bottom: 20px; font-size: 7px; }
