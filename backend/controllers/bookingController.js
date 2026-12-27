@@ -98,7 +98,8 @@ export const createBooking = async (req, res) => {
   let holdId;
   let slotId;
   try {
-    const { name, email, phone, persons, holdId: requestedHoldId } = req.body || {};
+    const email = req.customer.email;
+    const { name, phone, persons, holdId: requestedHoldId } = req.body || {};
     slotId = req.body?.slotId;
     holdId = requestedHoldId;
     const count = Number(persons);

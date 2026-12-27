@@ -15,10 +15,13 @@ const invoiceSchema = new mongoose.Schema({
     unique: true,
     immutable: true
   },
+  emailedAt: Date,
+  mailClaimedAt: Date,
+  issuedByPayment: {type:Boolean, default:false},
   generatedBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Admin",
-    required: true,
+    required: function () { return !this.issuedByPayment; },
     immutable: true
   },
   generatedAt: { type: Date, required: true, default: Date.now, immutable: true },

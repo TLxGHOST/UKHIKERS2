@@ -1,10 +1,12 @@
+import { readCatalog, invalidateCatalog } from "../config/catalogCache.js";
 import mongoose from "mongoose";
 import Blog from "../models/Blog.js";
 
 /* GET ALL BLOGS */
 export const getBlogs = async (req, res) => {
   try {
-    const blogs = await Blog.find();
+    const { value: blogs, status } = await readCatalog("list", () => Blog.find());
+    res.set("X-Catalog-Cache", status);
 
     res.json({
       success: true,
@@ -30,7 +32,8 @@ export const getBlogById = async (req, res) => {
       });
     }
 
-    const blog = await Blog.findById(id);
+    const { value: blog, status } = await readCatalog("trek:" + id.toLowerCase(), () => Blog.findById(id));
+    res.set("X-Catalog-Cache", status);
 
     if (!blog) {
       return res.status(404).json({
@@ -55,6 +58,7 @@ export const getBlogById = async (req, res) => {
 export const createBlog = async (req, res) => {
   try {
     const blog = await Blog.create(req.body);
+    await invalidateCatalog();
 
     res.status(201).json({
       success: true,
@@ -93,6 +97,7 @@ export const updateBlog = async (req, res) => {
       });
     }
 
+    await invalidateCatalog();
     res.json({
       success: true,
       data: updatedBlog
@@ -118,6 +123,7 @@ export const deleteBlog = async (req, res) => {
     }
 
     await Blog.findByIdAndDelete(id);
+    await invalidateCatalog();
 
     res.json({
       success: true,
