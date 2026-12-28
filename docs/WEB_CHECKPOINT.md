@@ -26,3 +26,11 @@ Use a test inbox and Razorpay test mode. Leave these items open until someone ob
 - [ ] Complete a full online test payment. Confirm the booking shows as paid, the PDF arrives in the customer's inbox, and the same invoice is available under **My Account → My invoices**.
 - [ ] From **Admin → Invoices**, use **Issue and email invoice** on an older approved, paid booking that has no invoice. Confirm delivery, then use **Resend invoice** and check that the invoice number stays the same.
 - [ ] Sign in as a second customer. Confirm they cannot access the first customer's invoice or the staff dashboard.
+
+## API performance checkpoint — 28 December 2026
+
+List endpoints for treks, departures, reviews, bookings, payments and invoices accept positive integer `page` and `limit` parameters. The default is 25 and the server caps each page at 100. Check `X-Page`, `X-Page-Size` and `X-Has-More` on the response. The blog and customer booking history have page controls. Views that filter or group the full collection still fetch successive bounded pages.
+
+In an isolated MongoDB test with 12 treks and one departure each, the original Admin Treks loading pattern logged one catalog query plus 12 single-trek departure queries. The updated pattern logged one catalog query and one bulk departure query, returning the same records. Redis was bypassed. For larger collections, the request count grows with the number of pages. Backend request logs include `mongoQueries`. Reproduce with `TEST_MONGO_URL` pointing to a local test server and `node --test tests/apiPerformance.test.js` from backend.
+
+Verified Brotli and gzip responses for API JSON and for built HTML, CSS and JS through Vite preview. Hosted deployment verification remains pending.

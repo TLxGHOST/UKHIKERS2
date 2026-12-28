@@ -1,3 +1,4 @@
+import PageSkeleton from "../components/PageSkeleton";
 import { getAllPages } from "../api/getAllPages";
 import ViewportImage from "../components/ViewportImage";
 import TrekPrice from "../components/TrekPrice";
@@ -20,6 +21,9 @@ const EquipmentPage = () => {
   const [difficulty, setDifficulty] = useState("All levels");
   const [sortBy, setSortBy] = useState("featured");
   const [wishlist, setWishlist] = useState(new Set());
+  const [pending,setPending] = useState(new Set());
+  const [wishlistReady,setWishlistReady] = useState(!localStorage.getItem("customerToken"));
+  const [loadError,setLoadError] = useState(false);
   const [wishlistMessage, setWishlistMessage] = useState("");
 
   useEffect(() => {
@@ -34,7 +38,7 @@ const EquipmentPage = () => {
         const {data} = await getAllPages(`/blogs`);
         setTreks(Array.isArray(data.data) ? data.data : []);
       } catch (error) {
-        console.error("Error fetching treks:", error);
+        setLoadError(true);
       } finally {
         setLoading(false);
       }
@@ -47,7 +51,7 @@ const EquipmentPage = () => {
     api.get("/users/me").then(({ data }) => {
       const ids = (data.user?.wishlist || []).map((item) => typeof item === "string" ? item : item?._id).filter(Boolean);
       setWishlist(new Set(ids));
-    }).catch(() => {});
+    }).then(()=>setWishlistReady(true)).catch(()=>setWishlistMessage("Unable to load your wishlist. Refresh to try again."));
   }, []);
 
   const toggleWishlist = async (trekId) => {
@@ -55,19 +59,25 @@ const EquipmentPage = () => {
       window.location.assign("/login");
       return;
     }
+    if (!wishlistReady || pending.has(trekId)) return;
+    const wasSaved = wishlist.has(trekId);
+    const markSaved = saved => setWishlist(current => {
+      const next = new Set(current);
+      if (saved) next.add(trekId); else next.delete(trekId);
+      return next;
+    });
+    setPending(current => new Set(current).add(trekId));
     setWishlistMessage("");
+    markSaved(!wasSaved);
     try {
-      if (wishlist.has(trekId)) {
-        await api.delete(`/users/wishlist/${trekId}`);
-        setWishlist((current) => { const next = new Set(current); next.delete(trekId); return next; });
-        setWishlistMessage("Removed from your wishlist.");
-      } else {
-        await api.post(`/users/wishlist/${trekId}`);
-        setWishlist((current) => new Set(current).add(trekId));
-        setWishlistMessage("Saved to your wishlist.");
-      }
-    } catch (error) {
-      setWishlistMessage(error.response?.data?.message || "Could not update your wishlist. Please try again.");
+      if (wasSaved) await api.delete(`/users/wishlist/${trekId}`);
+      else await api.post(`/users/wishlist/${trekId}`);
+      setWishlistMessage(wasSaved ? "Removed from your wishlist." : "Saved to your wishlist.");
+    } catch {
+      markSaved(wasSaved);
+      setWishlistMessage("Your wishlist change could not be saved. Please try again.");
+    } finally {
+      setPending(current => { const next = new Set(current); next.delete(trekId); return next; });
     }
   };
 
@@ -159,9 +169,9 @@ const EquipmentPage = () => {
         )}
 
         {loading ? (
-          <div className="trek-state" role="status"><span className="loader" /><p>Finding the trails...</p></div>
-        ) : treks.length === 0 ? (
-          <div className="trek-state"><Mountain size={34} /><h3>New trails are on the way.</h3><p>Check back soon for your next mountain escape.</p></div>
+          <PageSkeleton label="Loading treks"/>
+        ) : loadError ? <div className="trek-state" role="alert">Could not load treks. <button onClick={()=>window.location.reload()}>Try again</button></div> : treks.length === 0 ? (
+          <div className="trek-state"><Mountain size={34} /><h3>New trails are on the way.</h3><p>Published treks and departure details appear here.</p><Link to="/about">Meet the guides</Link></div>
         ) : filteredTreks.length === 0 ? (
           <div className="trek-state trek-state--empty">
             <Search size={32} /><h3>No trails match just yet.</h3>
@@ -174,7 +184,7 @@ const EquipmentPage = () => {
               <article key={trek._id} className="trek-card">
                 <Link to={`/blog/${trek._id}`} className="trek-card__image-link" aria-label={`View ${trek.title}`}>
                   <div className="trek-card__image-wrap">
-                    <ViewportImage src={trek.imageUrl || "/assets/images/6.webp"} alt={trek.title} />
+                    <ViewportImage width={640} height={360} src={trek.imageUrl || "/assets/images/6.webp"} alt={trek.title} />
                     <span className="trek-card__number">{String(index + 1).padStart(2, "0")}</span>
                     {trek.discount ? <span className="trek-card__discount">{trek.discount}% OFF</span> : null}
                     <span className="trek-card__image-arrow"><ArrowUpRight size={20} /></span>
@@ -182,7 +192,7 @@ const EquipmentPage = () => {
                 </Link>
                 <div className="trek-card__body">
                   <div className="trek-card__eyebrow"><Mountain size={13} /> HIMALAYAN ESCAPE</div>
-                  <button type="button" className={`trek-wishlist-button ${wishlist.has(trek._id) ? "is-saved" : ""}`} onClick={() => toggleWishlist(trek._id)} aria-pressed={wishlist.has(trek._id)} aria-label={wishlist.has(trek._id) ? `Remove ${trek.title} from wishlist` : `Save ${trek.title} to wishlist`}><Heart size={16} fill={wishlist.has(trek._id) ? "currentColor" : "none"} /> {wishlist.has(trek._id) ? "Saved" : "Save trek"}</button>
+                  <button type="button" className={`trek-wishlist-button ${wishlist.has(trek._id) ? "is-saved" : ""}`} disabled={!wishlistReady || pending.has(trek._id)} onClick={() => toggleWishlist(trek._id)} aria-pressed={wishlist.has(trek._id)} aria-label={wishlist.has(trek._id) ? `Remove ${trek.title} from wishlist` : `Save ${trek.title} to wishlist`}><Heart size={16} fill={wishlist.has(trek._id) ? "currentColor" : "none"} /> {wishlist.has(trek._id) ? "Saved" : "Save trek"}</button>
                   <h3><Link to={`/blog/${trek._id}`}>{trek.title}</Link></h3>
                   <p className="trek-card__excerpt">{trek.excerpt || "Discover a memorable route through the mountains with the UK Hikers crew."}</p>
                   <div className="trek-card__facts">

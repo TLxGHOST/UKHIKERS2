@@ -1,3 +1,4 @@
+import PageSkeleton from "../components/PageSkeleton";
 import { getAllPages } from "../api/getAllPages";
 import { photoUrl } from "../utils/photoUrl";
 import ViewportImage from "../components/ViewportImage";
@@ -275,12 +276,7 @@ const BlogDetailPage = () => {
 
   if (loading) {
     return (
-      <div className="nature-page min-h-screen bg-[#0b100e] text-white flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p>Loading Trek...</p>
-        </div>
-      </div>
+      <div className="nature-page min-h-screen"><Navbar isScrolled={isScrolled}/><PageSkeleton variant="detail" label="Loading trek details"/></div>
     );
   }
 
@@ -304,7 +300,7 @@ const BlogDetailPage = () => {
       <div className="pt-24 pb-16">
         {/* Hero Image */}
         <div className="h-[40vh] md:h-[60vh] overflow-hidden">
-          <img
+          <img width={640} height={360}
             src={photoUrl(blogPost.imageUrl)}
             alt={blogPost.title}
             className="w-full h-full object-cover"
@@ -352,10 +348,10 @@ const BlogDetailPage = () => {
               if (block.type === "image") {
                 return (
                   <figure key={index} className="my-8">
-                    <ViewportImage
+                    <ViewportImage width={640} height={360}
                       src={block.src}
                       alt={block.alt || ""}
-                      className="w-full rounded-xl"
+                      className="w-full h-auto aspect-video object-contain rounded-xl"
                     />
                     {block.caption && (
                       <figcaption className="text-sm text-gray-500 mt-2 text-center italic">
@@ -414,7 +410,7 @@ const BlogDetailPage = () => {
                     {review.images?.length > 0 && (
                       <div className="flex gap-2 mt-2">
                         {review.images.map((img, i) => (
-                          <img
+                          <img width={640} height={360}
                             key={i}
                             loading="lazy"
                             src={img}

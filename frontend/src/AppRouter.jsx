@@ -1,5 +1,6 @@
-import React from "react";
-import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import {useLayoutEffect,useRef} from "react";
+import "./styles/page-states.css";
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import EquipmentPage from "./pages/EquipmentPage";
 import BlogPage from "./pages/BlogPage";
 import BlogDetailPage from "./pages/BlogDetailPage";
@@ -18,9 +19,20 @@ import AdminInvoices from "./pages/AdminInvoices";
 import AccountAuth from "./pages/AccountAuth";
 import AccountPage from "./pages/AccountPage";
 
+function RouteSurface({children}) {
+  const {pathname} = useLocation();
+  const ref = useRef(null);
+  useLayoutEffect(()=>{
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const animation = ref.current.animate?.([{opacity:.86},{opacity:1}],{duration:140,easing:"ease-out"});
+    return ()=>animation?.cancel();
+  },[pathname]);
+  return <div className="route-surface" ref={ref}>{children}</div>;
+}
+
 const AppRouter = () => (
   <Router>
-    <Routes>
+    <RouteSurface><Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/equipment" element={<EquipmentPage />} />
       <Route path="/blog" element={<BlogPage />} />
@@ -40,7 +52,7 @@ const AppRouter = () => (
         <Route path="invoices" element={<AdminInvoices />} />
         <Route path="reviews" element={<AdminReviews />} />
       </Route>
-    </Routes>
+    </Routes></RouteSurface>
   </Router>
 );
 

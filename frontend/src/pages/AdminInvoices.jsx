@@ -1,3 +1,4 @@
+import PageSkeleton from "../components/PageSkeleton";
 import { getAllPages } from "../api/getAllPages";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -50,9 +51,9 @@ export default function AdminInvoices() {
     {message && <p role="status" className="rounded border bg-white p-3">{message}</p>}
     {draft && <InvoiceEditor booking={draft==="manual" ? null : draft} busy={busy} onClose={()=>setDraft(null)} onIssue={issue}/>}
     <input aria-label="Search invoices and bookings" className="w-full rounded border p-3" placeholder="Search invoice, customer, trek or booking ID" value={query} onChange={e=>setQuery(e.target.value)}/>
-    {loading ? <p>Loading invoices…</p> : <>
+    {loading ? <PageSkeleton variant="rows" label="Loading invoices"/> : <>
     <h2 className="text-lg font-bold">Issued invoices</h2>
-    {!visible.length && <p>No matching invoices.</p>}
+    {!visible.length && <div><p>Issued booking and manual invoices appear here.</p>{query ? <button className="underline" onClick={()=>setQuery("")}>Clear search</button> : canIssue && !draft && <button className="underline" onClick={()=>setDraft("manual")}>Prepare an invoice</button>}</div>}
     {visible.map(i=><article key={i._id} className="space-y-2 rounded-xl border bg-white p-4">
       <h3 className="font-bold">{i.customer.name} · {i.trek.name}</h3>
       <p>{i.invoiceNumber} · {i.bookingId ? "Booking" : "Manual"} · Total ₹{i.amounts.totalAmount} · Paid ₹{i.amounts.amountPaidAtGeneration}</p>

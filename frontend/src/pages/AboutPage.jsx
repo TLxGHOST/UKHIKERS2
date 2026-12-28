@@ -83,7 +83,7 @@ const AboutPage = () => {
 
           <div className="grid md:grid-cols-2 gap-8 items-center">
             <div className="h-[400px] relative bg-[#121a16] rounded-xl overflow-hidden shadow-lg">
-              <img
+              <img width={640} height={360}
                 src="/assets/images/about/company.webp"
                 alt="Mountain landscape"
                 className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"

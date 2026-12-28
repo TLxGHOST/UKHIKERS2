@@ -234,7 +234,7 @@ const AdminBookings = () => {
             {searchTerm
               ? "Try adjusting your search"
               : "Bookings will appear here when customers book treks"}
-          </p>
+          </p>{searchTerm || statusFilter !== "all" ? <button className="underline" onClick={()=>{setSearchTerm(""); setStatusFilter("all");}}>Clear filters</button> : <Link className="underline" to="/admin/treks">Manage treks</Link>}
         </div>
       ) : (
         <div className="space-y-4">

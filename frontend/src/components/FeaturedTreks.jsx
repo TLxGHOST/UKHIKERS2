@@ -86,7 +86,7 @@ export default function FeaturedTreks() {
             {treks.map((trek, index) => (
               <article className="home-trek-card" key={trek._id}>
                 <Link to={`/blog/${trek._id}`} className="home-trek-card__image" aria-label={`Explore ${trek.title}`}>
-                  <img src={photoUrl(trek.imageUrl) || "/assets/images/6.webp"} alt={trek.title || "Mountain trek"} loading="lazy" />
+                  <img width={640} height={360} src={photoUrl(trek.imageUrl) || "/assets/images/6.webp"} alt={trek.title || "Mountain trek"} loading="lazy" />
                   <span className="home-trek-card__index">FIELD NOTE / {String(index + 1).padStart(2, "0")}</span>
                   <span className="home-trek-card__arrow"><ArrowUpRight size={20} /></span>
                 </Link>
@@ -115,7 +115,7 @@ export default function FeaturedTreks() {
       </section>
 
       <section ref={outroRef} className={`home-outro ${outroVisible ? "is-in-view" : ""}`}>
-        <img className="home-outro__image" src="/assets/images/blog/chopta.webp" alt="" loading="lazy" />
+        <img width={640} height={360} className="home-outro__image" src="/assets/images/blog/chopta.webp" alt="" loading="lazy" />
         <div className="home-outro__shade" aria-hidden="true" />
         <div className="home-outro__content">
           <span>LESS SCROLLING. MORE SUMMITING.</span>

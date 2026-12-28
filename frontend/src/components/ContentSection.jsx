@@ -33,7 +33,7 @@ const ContentSection = ({ number, title, text, imagePosition, tag, imageUrl }) =
         <Link to="/equipment" className="nature-story__link">Find your trail <ArrowUpRight size={17} /></Link>
       </div>
       <div className="nature-story__visual">
-        <img src={imageSrc} alt={title} loading="lazy" />
+        <img width={640} height={360} src={imageSrc} alt={title} loading="lazy" />
         <span className="nature-story__image-note">A LITTLE CLOSER TO NATURE <span>·</span> {number}</span>
       </div>
     </article>

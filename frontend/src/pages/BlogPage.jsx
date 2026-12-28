@@ -1,3 +1,4 @@
+import PageSkeleton from "../components/PageSkeleton";
 import React, { useState, useEffect } from "react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
@@ -50,9 +51,7 @@ const BlogPage = () => {
       <div className="nature-page min-h-screen bg-[#0b100e] text-white">
         <Navbar isScrolled={isScrolled} />
 
-        <div className="flex items-center justify-center min-h-[60vh]">
-          Loading Blogs...
-        </div>
+        <div className="pt-20"><PageSkeleton label="Loading articles"/></div>
 
         <Footer />
       </div>
@@ -70,10 +69,11 @@ const BlogPage = () => {
       </div>
 
       {error && <p role="alert">{error}</p>}
-      <nav aria-label="Blog pages" className="flex justify-center gap-4 pb-8">
+      {!blogs.length && !error && <div className="trek-state"><h2>No trail articles here yet</h2><p>Field notes and trek guides appear here.</p><a href="/equipment">Explore treks</a></div>}
+      {(page>1 || more) && <nav aria-label="Blog pages" className="flex justify-center gap-4 pb-8">
         <button disabled={page===1} onClick={()=>setPage(page-1)}>Previous</button>
         <span>Page {page}</span><button disabled={!more} onClick={()=>setPage(page+1)}>Next</button>
-      </nav>
+      </nav>}
       <Footer />
     </div>
   );

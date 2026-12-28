@@ -250,7 +250,7 @@ const AdminPayments = () => {
             {searchTerm
               ? "Try adjusting your search"
               : "Payments will appear here when recorded"}
-          </p>
+          </p>{searchTerm || methodFilter !== "all" ? <button className="underline" onClick={()=>{setSearchTerm("");setMethodFilter("all");}}>Clear filters</button> : <a className="underline" href="/admin/bookings">View bookings</a>}
         </div>
       ) : (
         <div className="space-y-3">

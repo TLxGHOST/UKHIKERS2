@@ -5,7 +5,7 @@ const TeamMember = ({ member }) => {
   return (
     <div className="bg-[#121a16] rounded-xl overflow-hidden shadow-lg transition-transform duration-300 hover:scale-[1.02]">
       <div className="h-64 overflow-hidden relative bg-[#121a16]">
-        <img
+        <img width={640} height={360}
           loading="lazy"
           src={member.imageUrl}
           alt={member.name}

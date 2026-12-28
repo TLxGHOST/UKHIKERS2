@@ -103,7 +103,7 @@ const AdminReviews = () => {
       {reviews.length === 0 ? (
         <div className="bg-white rounded-xl p-12 text-center shadow-sm">
           <Star className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-          <p className="text-gray-500 font-medium">No reviews found</p>
+          <p className="text-gray-500 font-medium">Customer reviews appear here after a trek.</p>{filter !== "all" ? <button className="underline" onClick={()=>setFilter("all")}>View all reviews</button> : <a className="underline" href="/admin/bookings">View bookings</a>}
         </div>
       ) : (
         <div className="space-y-4">

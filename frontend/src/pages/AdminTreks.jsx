@@ -1,3 +1,4 @@
+import PageSkeleton from "../components/PageSkeleton";
 import { getAllPages } from "../api/getAllPages";
 import ViewportImage from "../components/ViewportImage";
 import { useEffect, useState } from "react";
@@ -337,7 +338,7 @@ const AdminTreks = () => {
   };
 
   if (loading) {
-    return <div className="p-6">Loading treks...</div>;
+    return <PageSkeleton variant="rows" label="Loading trek management"/>;
   }
 
   return (
@@ -952,7 +953,7 @@ const AdminTreks = () => {
       <div className="space-y-6">
         {treks.length === 0 ? (
           <div className="text-center py-10 text-gray-500">
-            No treks found. Click "+ Add Trek" to create one.
+            <p>Your trek catalog will appear here.</p><button className="underline" onClick={()=>setShowAddTrek(true)}>Add your first trek</button>
           </div>
         ) : (
           treks.map((trek) => (
@@ -960,7 +961,7 @@ const AdminTreks = () => {
               <div className="flex justify-between items-start mb-4">
                 <div className="flex items-start space-x-4">
                   {trek.imageUrl && (
-                    <ViewportImage
+                    <ViewportImage width={640} height={360}
                       src={trek.imageUrl}
                       alt={trek.title}
                       className="w-24 h-16 object-cover rounded"
